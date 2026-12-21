@@ -8,6 +8,8 @@ const { check, validationResult } = require('express-validator');
 
 const User = require('../../models/User');
 
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 // @route    GET api/auth
 // @desc     Get user by token
 // @access   Private
@@ -34,10 +36,13 @@ router.post(
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const { email, password } = req.body;
+    const email = req.body.email.trim().toLowerCase();
+    const { password } = req.body;
 
     try {
-      let user = await User.findOne({ email: { $eq: email } });
+      let user = await User.findOne({
+        email: { $regex: `^${escapeRegex(email)}$`, $options: 'i' }
+      });
 
       if (!user) {
         return res
@@ -51,6 +56,12 @@ router.post(
         return res
           .status(400)
           .json({ errors: [{ msg: 'Invalid Credentials' }] });
+      }
+
+      if (user.emailVerified !== true) {
+        return res.status(403).json({
+          msg: 'Please verify your email address before logging in'
+        });
       }
 
       const payload = {

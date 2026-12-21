@@ -30,7 +30,10 @@ module.exports = async function (req, res, next) {
   }
 
   try {
-    const userExists = await User.exists({ _id: decoded.user.id });
+    const userExists = await User.exists({
+      _id: decoded.user.id,
+      emailVerified: true
+    });
     if (!userExists) {
       return res.status(401).json({ msg: 'Token is not valid' });
     }

@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const crypto = require('crypto');
 const gravatar = require('gravatar');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -8,13 +9,27 @@ const { check, validationResult } = require('express-validator');
 const normalize = require('normalize-url');
 
 const User = require('../../models/User');
+const { sendVerificationEmail } = require('../../utils/email');
+
+const verificationExpiry = () => new Date(Date.now() + 24 * 60 * 60 * 1000);
+const hashVerificationToken = (token) =>
+  crypto.createHash('sha256').update(token).digest('hex');
+
+const createVerificationToken = () => {
+  const token = crypto.randomBytes(32).toString('hex');
+  return { token, tokenHash: hashVerificationToken(token) };
+};
+
+const verificationResponse =
+  'If an unverified account exists for this email, a verification link will be sent.';
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // @route    POST api/users
 // @desc     Register user
 // @access   Public
 router.post(
   '/',
-  check('name', 'Name is required').notEmpty(),
+  check('name', 'Name is required').isString().bail().notEmpty(),
   check('email', 'Please include a valid email').isString().bail().isEmail(),
   check(
     'password',
@@ -26,19 +41,55 @@ router.post(
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const { name, email, password } = req.body;
+    const { name, password } = req.body;
+    const email = req.body.email.trim().toLowerCase();
 
     if (typeof email !== 'string') {
       return res.status(400).json({ errors: [{ msg: 'Invalid email' }] });
     }
 
     try {
-      let user = await User.findOne({ email: { $eq: email } });
+      let user = await User.findOne({
+        email: { $regex: `^${escapeRegex(email)}$`, $options: 'i' }
+      });
 
       if (user) {
-        return res
-          .status(400)
-          .json({ errors: [{ msg: 'User already exists' }] });
+        if (user.emailVerified === true) {
+          return res
+            .status(400)
+            .json({ errors: [{ msg: 'User already exists' }] });
+        }
+
+        const now = new Date();
+        const expiresAt = new Date(user.emailVerificationExpires);
+        if (
+          user.emailVerificationExpires &&
+          Number.isFinite(expiresAt.getTime()) &&
+          expiresAt > now
+        ) {
+          return res.status(400).json({
+            errors: [
+              {
+                msg: 'Check your email for the verification link or request a new one.'
+              }
+            ]
+          });
+        }
+
+        const deleted = await User.deleteOne({
+          _id: user._id,
+          emailVerified: { $ne: true },
+          $or: [
+            { emailVerificationExpires: { $lte: now } },
+            { emailVerificationExpires: { $exists: false } },
+            { emailVerificationExpires: null }
+          ]
+        });
+        if (!deleted.deletedCount) {
+          return res.status(400).json({
+            errors: [{ msg: 'User already exists or needs email verification' }]
+          });
+        }
       }
 
       const avatar = normalize(
@@ -54,32 +105,111 @@ router.post(
         name,
         email,
         avatar,
-        password
+        password,
+        emailVerified: false
       });
 
       const salt = await bcrypt.genSalt(10);
 
       user.password = await bcrypt.hash(password, salt);
 
+      const { token, tokenHash } = createVerificationToken();
+      user.emailVerificationTokenHash = tokenHash;
+      user.emailVerificationExpires = verificationExpiry();
+
       await user.save();
+      try {
+        await sendVerificationEmail(user.email, user.name, token);
+      } catch (err) {
+        await User.deleteOne({
+          _id: user._id,
+          emailVerified: false,
+          emailVerificationTokenHash: tokenHash
+        });
+        throw err;
+      }
 
-      const payload = {
-        user: {
-          id: user.id
-        }
-      };
-
-      const token = jwt.sign(
-        payload,
-        jwtSecret,
-        { expiresIn: '5 days' }
-      );
-      return res.json({ token });
+      return res.status(201).json({
+        msg: 'Registration successful. Check your email to verify your account.'
+      });
     } catch (err) {
+      if (err.code === 11000) {
+        return res
+          .status(400)
+          .json({ errors: [{ msg: 'User already exists' }] });
+      }
       console.error(err.message);
-      res.status(500).send('Server error');
+      return res.status(500).send('Server error');
     }
   }
 );
+
+router.post('/verify-email', async (req, res) => {
+  const token = req.body?.token;
+  if (typeof token !== 'string' || !/^[a-f0-9]{64}$/i.test(token)) {
+    return res.status(400).json({ msg: 'Verification link is invalid or expired' });
+  }
+
+  try {
+    const user = await User.findOneAndUpdate(
+      {
+        emailVerificationTokenHash: hashVerificationToken(token),
+        emailVerified: false,
+        emailVerificationExpires: { $gt: new Date() }
+      },
+      {
+        $set: { emailVerified: true },
+        $unset: {
+          emailVerificationTokenHash: 1,
+          emailVerificationExpires: 1
+        }
+      },
+      { new: true }
+    );
+
+    if (!user) {
+      return res.status(400).json({ msg: 'Verification link is invalid or expired' });
+    }
+
+    const jwtToken = jwt.sign(
+      { user: { id: user.id } },
+      jwtSecret,
+      { expiresIn: '5 days' }
+    );
+    return res.json({ token: jwtToken });
+  } catch (err) {
+    console.error(err.message);
+    return res.status(500).send('Server error');
+  }
+});
+
+router.post('/resend-verification', async (req, res) => {
+  const email = typeof req.body?.email === 'string'
+    ? req.body.email.trim().toLowerCase()
+    : '';
+
+  try {
+    if (email) {
+      const user = await User.findOne({
+        email: { $regex: `^${escapeRegex(email)}$`, $options: 'i' }
+      });
+      if (user && user.emailVerified !== true) {
+        const { token, tokenHash } = createVerificationToken();
+        user.emailVerificationTokenHash = tokenHash;
+        user.emailVerificationExpires = verificationExpiry();
+        await user.save();
+        try {
+          await sendVerificationEmail(user.email, user.name, token);
+        } catch (err) {
+          console.error(err.message);
+        }
+      }
+    }
+  } catch (err) {
+    console.error(err.message);
+  }
+
+  return res.json({ msg: verificationResponse });
+});
 
 module.exports = router;

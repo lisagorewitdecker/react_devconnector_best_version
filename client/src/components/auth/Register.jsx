@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { connect } from 'react-redux';
 import { Link, Navigate } from 'react-router-dom';
 import { setAlert } from '../../actions/alert';
-import { register } from '../../actions/auth';
+import { register, resendVerification } from '../../actions/auth';
 import PropTypes from 'prop-types';
 
-const Register = ({ setAlert, register, isAuthenticated }) => {
+const Register = ({ setAlert, register, resendVerification, isAuthenticated }) => {
+  const [verificationSent, setVerificationSent] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -23,9 +24,12 @@ const Register = ({ setAlert, register, isAuthenticated }) => {
     if (password !== password2) {
       setAlert('Passwords do not match', 'danger');
     } else {
-      register({ name, email, password });
+      const registered = await register({ name, email, password });
+      setVerificationSent(registered);
     }
   };
+
+  const onResend = () => resendVerification(email);
 
   if (isAuthenticated) {
     return <Navigate to="/dashboard" />;
@@ -37,6 +41,14 @@ const Register = ({ setAlert, register, isAuthenticated }) => {
       <p className="lead">
         <i className="fas fa-user" /> Create Your Account
       </p>
+      {verificationSent && (
+        <div>
+          <p>Check your email for a verification link before signing in.</p>
+          <button type="button" className="btn btn-light" onClick={onResend}>
+            Resend verification email
+          </button>
+        </div>
+      )}
       <form className="form" onSubmit={onSubmit}>
         <div className="form-group">
           <input
@@ -90,6 +102,7 @@ const Register = ({ setAlert, register, isAuthenticated }) => {
 Register.propTypes = {
   setAlert: PropTypes.func.isRequired,
   register: PropTypes.func.isRequired,
+  resendVerification: PropTypes.func.isRequired,
   isAuthenticated: PropTypes.bool
 };
 
@@ -97,4 +110,4 @@ const mapStateToProps = (state) => ({
   isAuthenticated: state.auth.isAuthenticated
 });
 
-export default connect(mapStateToProps, { setAlert, register })(Register);
+export default connect(mapStateToProps, { setAlert, register, resendVerification })(Register);
