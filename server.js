@@ -8,16 +8,18 @@ const app = express();
 
 if (process.env.TRUST_PROXY !== undefined) {
   const trustProxyValue = process.env.TRUST_PROXY.trim();
+  if (trustProxyValue.toLowerCase() === 'true') {
+    throw new Error(
+      'TRUST_PROXY must specify a proxy hop count or trusted address/subnet'
+    );
+  }
+
   const trustProxy =
-    trustProxyValue === ''
+    trustProxyValue === '' || trustProxyValue.toLowerCase() === 'false'
       ? false
-      : trustProxyValue.toLowerCase() === 'true'
-        ? true
-        : trustProxyValue.toLowerCase() === 'false'
-          ? false
-          : /^\d+$/.test(trustProxyValue)
-            ? Number(trustProxyValue)
-            : trustProxyValue;
+      : /^\d+$/.test(trustProxyValue)
+        ? Number(trustProxyValue)
+        : trustProxyValue;
 
   app.set('trust proxy', trustProxy);
 }
