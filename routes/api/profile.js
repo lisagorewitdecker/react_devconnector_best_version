@@ -94,35 +94,48 @@ router.post(
       facebook
     } = req.body;
 
-    // build a profile from explicitly allowed fields
-    const profileFields = {
-      user: req.user.id,
-      company,
-      location,
-      status,
-      bio,
-      githubusername,
-      website:
+    try {
+      const normalizedWebsite =
         website && website !== ''
           ? normalize(website, { forceHttps: true })
-          : '',
-      skills: Array.isArray(skills)
-        ? skills
-        : skills.split(',').map((skill) => ' ' + skill.trim())
-    };
+          : '';
 
-    // Build socialFields object
-    const socialFields = { youtube, twitter, instagram, linkedin, facebook };
+      if (normalizedWebsite && !isValidUrl(normalizedWebsite)) {
+        return res
+          .status(400)
+          .json({ msg: 'Website must be a valid HTTP or HTTPS URL' });
+      }
 
-    // normalize social fields to ensure valid url
-    for (const [key, value] of Object.entries(socialFields)) {
-      if (value && value.length > 0)
-        socialFields[key] = normalize(value, { forceHttps: true });
-    }
-    // add to profileFields
-    profileFields.social = socialFields;
+      // Build socialFields object
+      const socialFields = { youtube, twitter, instagram, linkedin, facebook };
 
-    try {
+      // normalize social fields to ensure valid url
+      for (const [key, value] of Object.entries(socialFields)) {
+        if (value && value.length > 0) {
+          socialFields[key] = normalize(value, { forceHttps: true });
+          if (!isValidUrl(socialFields[key])) {
+            return res
+              .status(400)
+              .json({ msg: `${key} must be a valid HTTP or HTTPS URL` });
+          }
+        }
+      }
+
+      // build a profile from explicitly allowed fields
+      const profileFields = {
+        user: req.user.id,
+        company,
+        location,
+        status,
+        bio,
+        githubusername,
+        website: normalizedWebsite,
+        skills: Array.isArray(skills)
+          ? skills
+          : skills.split(',').map((skill) => ' ' + skill.trim()),
+        social: socialFields
+      };
+
       // Using upsert option (creates new doc if no match is found):
       let profile = await Profile.findOneAndUpdate(
         { user: req.user.id },

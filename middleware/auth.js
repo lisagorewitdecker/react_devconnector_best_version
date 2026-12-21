@@ -1,7 +1,9 @@
 const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
 const jwtSecret = require('../config/jwt');
+const User = require('../models/User');
 
-module.exports = function (req, res, next) {
+module.exports = async function (req, res, next) {
   // Get token from header
   const token = req.header('x-auth-token');
 
@@ -11,26 +13,32 @@ module.exports = function (req, res, next) {
   }
 
   // Verify token
+  let decoded;
   try {
-    jwt.verify(
-      token,
-      jwtSecret,
-      { algorithms: ['HS256'] },
-      (error, decoded) => {
-        if (error) {
-          return res.status(401).json({ msg: 'Token is not valid' });
-        }
-
-        if (!decoded || !decoded.user || typeof decoded.user.id !== 'string') {
-          return res.status(401).json({ msg: 'Token is not valid' });
-        }
-
-        req.user = decoded.user;
-        next();
-      }
-    );
+    decoded = jwt.verify(token, jwtSecret, { algorithms: ['HS256'] });
   } catch (err) {
-    console.error('something wrong with auth middleware');
-    res.status(500).json({ msg: 'Server Error' });
+    return res.status(401).json({ msg: 'Token is not valid' });
+  }
+
+  if (
+    !decoded ||
+    !decoded.user ||
+    typeof decoded.user.id !== 'string' ||
+    !mongoose.Types.ObjectId.isValid(decoded.user.id)
+  ) {
+    return res.status(401).json({ msg: 'Token is not valid' });
+  }
+
+  try {
+    const userExists = await User.exists({ _id: decoded.user.id });
+    if (!userExists) {
+      return res.status(401).json({ msg: 'Token is not valid' });
+    }
+
+    req.user = decoded.user;
+    return next();
+  } catch (err) {
+    console.error(err.message);
+    return res.status(500).json({ msg: 'Server Error' });
   }
 };

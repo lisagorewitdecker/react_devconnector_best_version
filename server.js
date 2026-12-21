@@ -6,7 +6,21 @@ const rateLimit = require('express-rate-limit');
 
 const app = express();
 
-app.set('trust proxy', 1);
+if (process.env.TRUST_PROXY !== undefined) {
+  const trustProxyValue = process.env.TRUST_PROXY.trim();
+  const trustProxy =
+    trustProxyValue === ''
+      ? false
+      : trustProxyValue.toLowerCase() === 'true'
+        ? true
+        : trustProxyValue.toLowerCase() === 'false'
+          ? false
+          : /^\d+$/.test(trustProxyValue)
+            ? Number(trustProxyValue)
+            : trustProxyValue;
+
+  app.set('trust proxy', trustProxy);
+}
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes

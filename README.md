@@ -149,6 +149,10 @@ Set `JWT_SECRET` in your environment to a unique value generated with
 shorter than 32 characters. Keep local configuration files and credentials out
 of version control.
 
+If the application runs behind a trusted reverse proxy, set `TRUST_PROXY` to
+the proxy hop count (for example, `1`) or a trusted address/subnet. Proxy trust
+is disabled by default; only enable it for proxies you control.
+
 ### Install server dependencies
 
 ```bash
