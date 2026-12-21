@@ -55,6 +55,12 @@ router.post(
   auth,
   check('status', 'Status is required').notEmpty(),
   check('skills', 'Skills is required').notEmpty(),
+  check('website', 'Website must be a valid HTTP or HTTPS URL').custom(isValidUrl),
+  check('youtube', 'Social links must be valid HTTP or HTTPS URLs').custom(isValidUrl),
+  check('twitter', 'Social links must be valid HTTP or HTTPS URLs').custom(isValidUrl),
+  check('instagram', 'Social links must be valid HTTP or HTTPS URLs').custom(isValidUrl),
+  check('linkedin', 'Social links must be valid HTTP or HTTPS URLs').custom(isValidUrl),
+  check('facebook', 'Social links must be valid HTTP or HTTPS URLs').custom(isValidUrl),
   async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -77,35 +83,35 @@ router.post(
       facebook
     } = req.body;
 
-    // build a profile from explicitly allowed fields
-    const profileFields = {
-      user: req.user.id,
-      company,
-      location,
-      status,
-      bio,
-      githubusername,
-      website:
-        website && website !== ''
-          ? normalize(website, { forceHttps: true })
-          : '',
-      skills: Array.isArray(skills)
-        ? skills
-        : skills.split(',').map((skill) => ' ' + skill.trim())
-    };
-
-    // Build socialFields object
-    const socialFields = { youtube, twitter, instagram, linkedin, facebook };
-
-    // normalize social fields to ensure valid url
-    for (const [key, value] of Object.entries(socialFields)) {
-      if (value && value.length > 0)
-        socialFields[key] = normalize(value, { forceHttps: true });
-    }
-    // add to profileFields
-    profileFields.social = socialFields;
-
     try {
+      // build a profile from explicitly allowed fields
+      const profileFields = {
+        user: req.user.id,
+        company,
+        location,
+        status,
+        bio,
+        githubusername,
+        website:
+          website && website !== ''
+            ? normalize(website, { forceHttps: true })
+            : '',
+        skills: Array.isArray(skills)
+          ? skills
+          : skills.split(',').map((skill) => ' ' + skill.trim())
+      };
+
+      // Build socialFields object
+      const socialFields = { youtube, twitter, instagram, linkedin, facebook };
+
+      // normalize social fields to ensure valid url
+      for (const [key, value] of Object.entries(socialFields)) {
+        if (value && value.length > 0)
+          socialFields[key] = normalize(value, { forceHttps: true });
+      }
+      // add to profileFields
+      profileFields.social = socialFields;
+
       // Using upsert option (creates new doc if no match is found):
       let profile = await Profile.findOneAndUpdate(
         { user: req.user.id },
