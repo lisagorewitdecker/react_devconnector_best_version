@@ -55,6 +55,12 @@ router.post(
   auth,
   check('status', 'Status is required').notEmpty(),
   check('skills', 'Skills is required').notEmpty(),
+  check('skills', 'Skills must be a string or array').custom(
+    (value) => typeof value === 'string' || Array.isArray(value)
+  ),
+  ...['website', 'youtube', 'twitter', 'instagram', 'linkedin', 'facebook'].map(
+    (field) => check(field).optional({ checkFalsy: true }).custom(isValidUrl)
+  ),
   async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
