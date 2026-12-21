@@ -53,6 +53,12 @@ router.post(
           .json({ errors: [{ msg: 'Invalid Credentials' }] });
       }
 
+      if (user.emailVerified === false) {
+        return res.status(403).json({
+          errors: [{ msg: 'Please verify your email before logging in.' }]
+        });
+      }
+
       const payload = {
         user: {
           id: user.id

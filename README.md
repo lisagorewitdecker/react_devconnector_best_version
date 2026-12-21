@@ -149,6 +149,10 @@ Set `JWT_SECRET` in your environment to a unique value generated with
 shorter than 32 characters. Keep local configuration files and credentials out
 of version control.
 
+New registrations require email verification. Configure `RESEND_API_KEY`,
+`EMAIL_FROM` (a sender verified with Resend), and `CLIENT_URL` (the public
+client URL) so the app can send verification links.
+
 ### Install server dependencies
 
 ```bash

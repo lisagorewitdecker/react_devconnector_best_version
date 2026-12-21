@@ -10,6 +10,16 @@ const UserSchema = new mongoose.Schema({
     required: true,
     unique: true
   },
+  emailVerified: {
+    type: Boolean,
+    default: true
+  },
+  verificationToken: {
+    type: String
+  },
+  verificationExpires: {
+    type: Date
+  },
   password: {
     type: String,
     required: true
