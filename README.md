@@ -195,6 +195,8 @@ node server.js
 
 Check in browser on [http://localhost:5000/](http://localhost:5000/)
 
+The server does not trust forwarded client IP headers by default. If it runs behind a reverse proxy, set `TRUSTED_PROXIES` to a comma-separated list of that proxy's IP addresses or CIDR ranges. Only trust proxies that sanitize incoming `X-Forwarded-For` headers; do not use a hop count.
+
 ### Deploy to Heroku
 
 If you followed the sensible advice above and included `config/default.json` and `config/production.json` in your .gitignore file, then pushing to Heroku will omit your config files from the push.  

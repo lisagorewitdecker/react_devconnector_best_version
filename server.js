@@ -3,10 +3,11 @@ const connectDB = require('./config/db');
 const path = require('path');
 const jwtSecret = require('./config/jwt');
 const rateLimit = require('express-rate-limit');
+const getTrustedProxies = require('./middleware/trustedProxies');
 
 const app = express();
 
-app.set('trust proxy', 1);
+app.set('trust proxy', getTrustedProxies());
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
