@@ -1,6 +1,16 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 
+const isSafeHttpUrl = (value) => {
+  if (typeof value !== 'string') return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch (err) {
+    return false;
+  }
+};
+
 const ProfileTop = ({
   profile: {
     status,
@@ -20,14 +30,14 @@ const ProfileTop = ({
       </p>
       <p>{location ? <span>{location}</span> : null}</p>
       <div className="icons my-1">
-        {website ? (
+        {isSafeHttpUrl(website) ? (
           <a href={website} target="_blank" rel="noopener noreferrer">
             <i className="fas fa-globe fa-2x" />
           </a>
         ) : null}
         {social
           ? Object.entries(social)
-              .filter(([_, value]) => value)
+              .filter(([_, value]) => isSafeHttpUrl(value))
               .map(([key, value]) => (
                 <a
                   key={key}

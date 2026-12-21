@@ -12,14 +12,23 @@ module.exports = function (req, res, next) {
 
   // Verify token
   try {
-    jwt.verify(token, jwtSecret, (error, decoded) => {
-      if (error) {
-        return res.status(401).json({ msg: 'Token is not valid' });
-      } else {
+    jwt.verify(
+      token,
+      jwtSecret,
+      { algorithms: ['HS256'] },
+      (error, decoded) => {
+        if (error) {
+          return res.status(401).json({ msg: 'Token is not valid' });
+        }
+
+        if (!decoded || !decoded.user || typeof decoded.user.id !== 'string') {
+          return res.status(401).json({ msg: 'Token is not valid' });
+        }
+
         req.user = decoded.user;
         next();
       }
-    });
+    );
   } catch (err) {
     console.error('something wrong with auth middleware');
     res.status(500).json({ msg: 'Server Error' });

@@ -14,7 +14,7 @@ const Post = require('../../models/Post');
 
 // Custom validator to check if the URL protocol is safe (http/https)
 const isValidUrl = (value) => {
-  if (!value) return true;
+  if (value === undefined || value === null || value === '') return true;
   if (typeof value !== 'string') return false;
   try {
     const trimmedValue = value.trim();
@@ -54,7 +54,21 @@ router.post(
   '/',
   auth,
   check('status', 'Status is required').notEmpty(),
-  check('skills', 'Skills is required').notEmpty(),
+  check('skills', 'Skills must be a non-empty string or an array of strings')
+    .custom((value) =>
+      (typeof value === 'string' && value.trim().length > 0) ||
+      (Array.isArray(value) &&
+        value.length > 0 &&
+        value.every((skill) => typeof skill === 'string'))
+    ),
+  check('website', 'Website must be a valid HTTP or HTTPS URL')
+    .optional({ nullable: true })
+    .custom(isValidUrl),
+  ...['youtube', 'twitter', 'instagram', 'linkedin', 'facebook'].map((field) =>
+    check(field, `${field} must be a valid HTTP or HTTPS URL`)
+      .optional({ nullable: true })
+      .custom(isValidUrl)
+  ),
   async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -196,7 +210,28 @@ router.put(
     try {
       const profile = await Profile.findOne({ user: req.user.id });
 
-      profile.experience.unshift(req.body);
+      if (!profile) {
+        return res.status(404).json({ msg: 'Profile not found' });
+      }
+
+      const {
+        title,
+        company,
+        location,
+        from,
+        to,
+        current,
+        description
+      } = req.body;
+      profile.experience.unshift({
+        title,
+        company,
+        location,
+        from,
+        to,
+        current,
+        description
+      });
 
       await profile.save();
 
@@ -215,6 +250,10 @@ router.put(
 router.delete('/experience/:exp_id', auth, async (req, res) => {
   try {
     const foundProfile = await Profile.findOne({ user: req.user.id });
+
+    if (!foundProfile) {
+      return res.status(404).json({ msg: 'Profile not found' });
+    }
 
     foundProfile.experience = foundProfile.experience.filter(
       (exp) => exp._id.toString() !== req.params.exp_id
@@ -249,7 +288,28 @@ router.put(
     try {
       const profile = await Profile.findOne({ user: req.user.id });
 
-      profile.education.unshift(req.body);
+      if (!profile) {
+        return res.status(404).json({ msg: 'Profile not found' });
+      }
+
+      const {
+        school,
+        degree,
+        fieldofstudy,
+        from,
+        to,
+        current,
+        description
+      } = req.body;
+      profile.education.unshift({
+        school,
+        degree,
+        fieldofstudy,
+        from,
+        to,
+        current,
+        description
+      });
 
       await profile.save();
 
@@ -268,6 +328,11 @@ router.put(
 router.delete('/education/:edu_id', auth, async (req, res) => {
   try {
     const foundProfile = await Profile.findOne({ user: req.user.id });
+
+    if (!foundProfile) {
+      return res.status(404).json({ msg: 'Profile not found' });
+    }
+
     foundProfile.education = foundProfile.education.filter(
       (edu) => edu._id.toString() !== req.params.edu_id
     );
@@ -295,9 +360,15 @@ router.get('/github/:username', async (req, res) => {
       username
     )}/repos?per_page=5&sort=created:asc`;
     const headers = {
-      'user-agent': 'node.js',
-      Authorization: `token ${config.get('githubToken')}`
+      'user-agent': 'node.js'
     };
+    const githubToken =
+      process.env.GITHUB_TOKEN ||
+      (config.has('githubToken') ? config.get('githubToken') : null);
+
+    if (githubToken) {
+      headers.Authorization = `token ${githubToken}`;
+    }
 
     const gitHubResponse = await axios.get(uri, { headers });
     return res.json(gitHubResponse.data);

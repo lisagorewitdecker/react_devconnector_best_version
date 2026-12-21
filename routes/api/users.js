@@ -3,7 +3,6 @@ const router = express.Router();
 const gravatar = require('gravatar');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const config = require('config');
 const jwtSecret = require('../../config/jwt');
 const { check, validationResult } = require('express-validator');
 const normalize = require('normalize-url');
@@ -16,11 +15,11 @@ const User = require('../../models/User');
 router.post(
   '/',
   check('name', 'Name is required').notEmpty(),
-  check('email', 'Please include a valid email').isEmail(),
+  check('email', 'Please include a valid email').isString().bail().isEmail(),
   check(
     'password',
     'Please enter a password with 6 or more characters'
-  ).isLength({ min: 6 }),
+  ).isString().bail().isLength({ min: 6 }),
   async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -70,15 +69,12 @@ router.post(
         }
       };
 
-      jwt.sign(
+      const token = jwt.sign(
         payload,
         jwtSecret,
-        { expiresIn: '5 days' },
-        (err, token) => {
-          if (err) throw err;
-          res.json({ token });
-        }
+        { expiresIn: '5 days' }
       );
+      return res.json({ token });
     } catch (err) {
       console.error(err.message);
       res.status(500).send('Server error');
