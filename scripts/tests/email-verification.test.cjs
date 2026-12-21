@@ -84,10 +84,16 @@ test('email verification gates registration, login, and authenticated requests',
   };
 
   const express = require('express');
+  const rateLimit = require('express-rate-limit');
   const jwt = require('jsonwebtoken');
   const auth = require('../../middleware/auth');
   const app = express();
+  const limiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 100
+  });
   app.use(express.json());
+  app.use(limiter);
   app.use('/api/users', require('../../routes/api/users'));
   app.use('/api/auth', require('../../routes/api/auth'));
   app.get('/private', auth, (req, res) => res.json({ id: req.user.id }));
