@@ -132,7 +132,7 @@ router.post(
         website: normalizedWebsite,
         skills: Array.isArray(skills)
           ? skills
-          : skills.split(',').map((skill) => ' ' + skill.trim()),
+          : skills.split(',').map((skill) => ` ${skill.trim()}`),
         social: socialFields
       };
 

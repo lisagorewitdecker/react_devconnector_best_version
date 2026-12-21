@@ -6,7 +6,7 @@ const isSafeHttpUrl = (value) => {
   try {
     const url = new URL(value);
     return url.protocol === 'http:' || url.protocol === 'https:';
-  } catch (err) {
+  } catch {
     return false;
   }
 };
@@ -37,7 +37,7 @@ const ProfileTop = ({
         ) : null}
         {social
           ? Object.entries(social)
-              .filter(([_, value]) => isSafeHttpUrl(value))
+              .filter(([, value]) => isSafeHttpUrl(value))
               .map(([key, value]) => (
                 <a
                   key={key}
