@@ -55,12 +55,15 @@ router.post(
   auth,
   check('status', 'Status is required').notEmpty(),
   check('skills', 'Skills must be a non-empty string or an array of strings')
-    .custom((value) =>
-      (typeof value === 'string' && value.trim().length > 0) ||
-      (Array.isArray(value) &&
-        value.length > 0 &&
-        value.every((skill) => typeof skill === 'string'))
-    ),
+    .custom((_value, { req }) => {
+      const value = req.body.skills;
+      return (
+        (typeof value === 'string' && value.trim().length > 0) ||
+        (Array.isArray(value) &&
+          value.length > 0 &&
+          value.every((skill) => typeof skill === 'string'))
+      );
+    }),
   check('website', 'Website must be a valid HTTP or HTTPS URL')
     .optional({ nullable: true })
     .custom(isValidUrl),
