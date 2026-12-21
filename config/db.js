@@ -1,15 +1,16 @@
 const mongoose = require('mongoose');
 const config = require('config');
-const db = config.get('mongoURI');
 
 const connectDB = async () => {
   try {
-    await mongoose.connect(db, {
-      useNewUrlParser: true,
-      useCreateIndex: true,
-      useFindAndModify: false,
-      useUnifiedTopology: true
-    });
+    const db = process.env.MONGO_URI ||
+      (config.has('mongoURI') ? config.get('mongoURI') : null);
+
+    if (!db) {
+      throw new Error('MONGO_URI must be set or mongoURI must be configured');
+    }
+
+    await mongoose.connect(db);
 
     console.log('MongoDB Connected...');
   } catch (err) {

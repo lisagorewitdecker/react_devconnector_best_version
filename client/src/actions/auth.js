@@ -36,23 +36,49 @@ export const loadUser = () => async (dispatch) => {
 // Register User
 export const register = (formData) => async (dispatch) => {
   try {
-    const res = await api.post('/users', formData);
-
-    dispatch({
-      type: REGISTER_SUCCESS,
-      payload: res.data
-    });
-    dispatch(loadUser());
+    await api.post('/users', formData);
+    dispatch(setAlert('Registration successful. Check your email to verify your account.', 'success'));
+    return true;
   } catch (err) {
-    const errors = err.response.data.errors;
+    const errors = err.response?.data?.errors;
 
     if (errors) {
       errors.forEach((error) => dispatch(setAlert(error.msg, 'danger')));
+    } else {
+      dispatch(setAlert(err.response?.data?.msg || 'Registration failed', 'danger'));
     }
 
     dispatch({
       type: REGISTER_FAIL
     });
+    return false;
+  }
+};
+
+// Verify Email
+export const verifyEmail = (token) => async (dispatch) => {
+  try {
+    const res = await api.post('/users/verify-email', { token });
+    dispatch({
+      type: REGISTER_SUCCESS,
+      payload: res.data
+    });
+    await dispatch(loadUser());
+    return true;
+  } catch (err) {
+    const message = err.response?.data?.msg || 'Verification link is invalid or expired';
+    dispatch(setAlert(message, 'danger'));
+    return false;
+  }
+};
+
+// Resend Email Verification
+export const resendVerification = (email) => async (dispatch) => {
+  try {
+    const res = await api.post('/users/resend-verification', { email });
+    dispatch(setAlert(res.data.msg, 'success'));
+  } catch (err) {
+    dispatch(setAlert('Unable to request a verification email right now', 'danger'));
   }
 };
 
@@ -70,10 +96,12 @@ export const login = (email, password) => async (dispatch) => {
 
     dispatch(loadUser());
   } catch (err) {
-    const errors = err.response.data.errors;
+    const errors = err.response?.data?.errors;
 
     if (errors) {
       errors.forEach((error) => dispatch(setAlert(error.msg, 'danger')));
+    } else {
+      dispatch(setAlert(err.response?.data?.msg || 'Login failed', 'danger'));
     }
 
     dispatch({
