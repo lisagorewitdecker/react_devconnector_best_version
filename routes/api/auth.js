@@ -4,11 +4,10 @@ const bcrypt = require('bcryptjs');
 const auth = require('../../middleware/auth');
 const jwt = require('jsonwebtoken');
 const jwtSecret = require('../../config/jwt');
-const { check, validationResult } = require('express-validator');
+const { body, validationResult } = require('express-validator');
 
 const User = require('../../models/User');
-
-const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const findUserByEmail = require('../../utils/userLookup');
 
 // @route    GET api/auth
 // @desc     Get user by token
@@ -28,21 +27,19 @@ router.get('/', auth, async (req, res) => {
 // @access   Public
 router.post(
   '/',
-  check('email', 'Please include a valid email').isString().bail().isEmail(),
-  check('password', 'Password is required').isString().bail().notEmpty(),
+  body('email', 'Please include a valid email').isString().bail().isEmail(),
+  body('password', 'Password is required').isString().bail().notEmpty(),
   async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const email = req.body.email.trim().toLowerCase();
+    const email = req.body.email.trim();
     const { password } = req.body;
 
     try {
-      const user = await User.findOne({
-        email: { $regex: `^${escapeRegex(email)}$`, $options: 'i' }
-      });
+      const user = await findUserByEmail(User, email);
 
       if (!user) {
         return res
