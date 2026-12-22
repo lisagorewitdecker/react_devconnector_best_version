@@ -42,9 +42,8 @@ module.exports = async (req, res, next) => {
       _id: decoded.user.id,
       emailVerified: true
     });
-    if (!userExists) {
+    if (!userExists)
       return res.status(401).json({ msg: 'Token is not valid' });
-    }
 
     req.user = decoded.user;
     return next();
