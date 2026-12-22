@@ -318,6 +318,6 @@ This project is licensed under the MIT License
 [axios-interceptors]: https://github.com/axios/axios#interceptors
 [moment]: https://www.npmjs.com/package/moment
 [react-moment]: https://www.npmjs.com/package/react-moment
-[redux-subscription]: https://github.com/bradtraversy/devconnector_2.0
+[redux-subscription]: https://github.com/lisagorewitdecker/react_devconnector_best_version/blob/main/client/src/store.js
 [router-upgrade]: https://reactrouter.com/docs/en/v6/upgrading/v5
 [udemy]: https://www.udemy.com/mern-stack-front-to-back/
