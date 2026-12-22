@@ -26,15 +26,14 @@ export const loadUser = () => async (dispatch) => {
       type: USER_LOADED,
       payload: res.data
     });
-  } catch (err) {
+  } catch {
     dispatch({
       type: AUTH_ERROR
     });
   }
 };
 
-// Register User
-export const register = (formData) => async (dispatch) => {
+async function registerUser(formData, dispatch) {
   try {
     await api.post('/users', formData);
     dispatch(setAlert('Registration successful. Check your email to verify your account.', 'success'));
@@ -53,7 +52,11 @@ export const register = (formData) => async (dispatch) => {
     });
     return false;
   }
-};
+}
+
+// Register User
+export const register = (formData) => (dispatch) =>
+  registerUser(formData, dispatch);
 
 // Verify Email
 export const verifyEmail = (token) => async (dispatch) => {
@@ -72,15 +75,18 @@ export const verifyEmail = (token) => async (dispatch) => {
   }
 };
 
-// Resend Email Verification
-export const resendVerification = (email) => async (dispatch) => {
+async function requestVerificationEmail(email, dispatch) {
   try {
     const res = await api.post('/users/resend-verification', { email });
     dispatch(setAlert(res.data.msg, 'success'));
-  } catch (err) {
+  } catch {
     dispatch(setAlert('Unable to request a verification email right now', 'danger'));
   }
-};
+}
+
+// Resend Email Verification
+export const resendVerification = (email) => (dispatch) =>
+  requestVerificationEmail(email, dispatch);
 
 // Login User
 export const login = (email, password) => async (dispatch) => {
