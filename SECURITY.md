@@ -2,21 +2,17 @@
 
 ## Supported Versions
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
-
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+Only the latest code on the `main` branch is supported with security updates.
+Older commits and versions are not supported.
 
 ## Dependency Security Checks
 
+HTTP `GET` retrieves data, and HTTP `POST` submits data.
+
 The root npm override requires qs 6.16.1 for Express and body-parser, addressing
-GHSA-6pq8-jhm2-2vcw (comma-format array serialization can throw on elements
-with non-callable own `toString` properties). Tests check both lockfiles,
+GitHub Security Advisory (GHSA) GHSA-6pq8-jhm2-2vcw. Comma-format array
+serialization can throw on elements with non-callable own `toString`
+properties. Tests check both lockfiles,
 JSON-derived and parsed inputs, both `encodeValuesOnly` modes, nested arrays,
 null-prototype objects, ordinary serialization, and Express query/form parsing.
 Express 4's body-parser dependency is overridden to 1.20.9 for
@@ -42,8 +38,11 @@ dependency. The existing CodeQL workflow also runs these tests.
 
 ## Reporting a Vulnerability
 
-Use this section to tell people how to report a vulnerability.
+Report vulnerabilities privately through the repository's **Security** tab
+using GitHub's private vulnerability reporting form. Do not include sensitive
+details in a public issue or pull request. GitHub tracks accepted reports as a
+GHSA (GitHub Security Advisory).
 
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+We will review reports and respond through the private report with questions,
+validation results, and the remediation plan or the reason a report is not
+accepted.
