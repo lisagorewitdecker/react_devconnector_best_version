@@ -34,7 +34,7 @@ function response() {
 test('rejects a valid token when its user account no longer exists', async () => {
   const res = response();
   let nextCalled = false;
-  const token = jwt.sign({ user: { id: 'deleted-user' } }, jwtSecret);
+  const token = jwt.sign({ user: { id: '507f1f77bcf86cd799439012' } }, jwtSecret);
 
   await auth(
     { header: () => token },
