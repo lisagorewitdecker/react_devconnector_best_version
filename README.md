@@ -6,10 +6,8 @@ This is a MERN stack application from the "MERN Stack Front To Back" course
 on [Udemy][udemy]. It is a small social network app that includes
 authentication, profiles and forum posts.
 
-**DO NOT SHARE ANY TOKENS THAT HAVE PERMISSIONS**
-
-This would leave your account or repositories vulnerable, depending on the
-permissions set.
+**Do not share any tokens that have permissions.** This would leave your
+account or repositories vulnerable, depending on the permissions set.
 
 It would also be worth adding your `default.json` config file to `.gitignore`.
 If git has been previously tracking your `default.json` file then:
