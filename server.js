@@ -1,7 +1,7 @@
 const express = require('express');
 const connectDB = require('./config/db');
-const path = require('path');
-const jwtSecret = require('./config/jwt');
+const path = require('node:path');
+require('./config/jwt');
 const rateLimit = require('express-rate-limit');
 
 const app = express();
@@ -48,7 +48,7 @@ if (process.env.NODE_ENV === 'production') {
   const clientBuildPath = path.resolve(__dirname, 'client', 'dist');
   app.use(express.static(clientBuildPath));
 
-  app.get('*', (req, res) => {
+  app.get('*', (_req, res) => {
     res.sendFile(path.join(clientBuildPath, 'index.html'));
   });
 }

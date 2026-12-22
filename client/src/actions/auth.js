@@ -43,7 +43,9 @@ async function registerUser(formData, dispatch) {
     const errors = err.response?.data?.errors;
 
     if (errors) {
-      errors.forEach((error) => dispatch(setAlert(error.msg, 'danger')));
+      errors.forEach((error) => {
+        dispatch(setAlert(error.msg, 'danger'));
+      });
     } else {
       dispatch(setAlert(err.response?.data?.msg || 'Registration failed', 'danger'));
     }
@@ -106,7 +108,9 @@ export const login = (email, password) => async (dispatch) => {
     const errors = err.response?.data?.errors;
 
     if (errors) {
-      errors.forEach((error) => dispatch(setAlert(error.msg, 'danger')));
+      errors.forEach((error) => {
+        dispatch(setAlert(error.msg, 'danger'));
+      });
     } else {
       dispatch(setAlert(err.response?.data?.msg || 'Login failed', 'danger'));
     }

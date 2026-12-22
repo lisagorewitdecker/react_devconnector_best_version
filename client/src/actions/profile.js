@@ -81,7 +81,7 @@ export const getGithubRepos = (username) => async (dispatch) => {
       type: GET_REPOS,
       payload: res.data
     });
-  } catch (err) {
+  } catch {
     dispatch({
       type: NO_REPOS
     });
@@ -107,7 +107,9 @@ export const createProfile =
       const errors = err.response.data.errors;
 
       if (errors) {
-        errors.forEach((error) => dispatch(setAlert(error.msg, 'danger')));
+        errors.forEach((error) => {
+          dispatch(setAlert(error.msg, 'danger'));
+        });
       }
 
       dispatch({
@@ -133,7 +135,9 @@ export const addExperience = (formData) => async (dispatch) => {
     const errors = err.response.data.errors;
 
     if (errors) {
-      errors.forEach((error) => dispatch(setAlert(error.msg, 'danger')));
+      errors.forEach((error) => {
+        dispatch(setAlert(error.msg, 'danger'));
+      });
     }
 
     dispatch({
@@ -159,7 +163,9 @@ export const addEducation = (formData) => async (dispatch) => {
     const errors = err.response.data.errors;
 
     if (errors) {
-      errors.forEach((error) => dispatch(setAlert(error.msg, 'danger')));
+      errors.forEach((error) => {
+        dispatch(setAlert(error.msg, 'danger'));
+      });
     }
 
     dispatch({
