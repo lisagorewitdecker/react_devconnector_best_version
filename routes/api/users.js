@@ -10,8 +10,10 @@ const normalize = require('normalize-url');
 
 const User = require('../../models/User');
 const { sendVerificationEmail } = require('../../utils/email');
+const findUserByEmail = require('../../utils/userLookup');
 
 const verificationExpiry = () => new Date(Date.now() + 24 * 60 * 60 * 1000);
+const resendCooldownMs = 5 * 60 * 1000;
 const hashVerificationToken = (token) =>
   crypto.createHash('sha256').update(token).digest('hex');
 
@@ -49,9 +51,17 @@ router.post(
     }
 
     try {
-      let user = await User.findOne({
+      const existingUsers = await User.find({
         email: { $regex: `^${escapeRegex(email)}$`, $options: 'i' }
-      });
+      }).limit(2);
+
+      if (existingUsers.length > 1) {
+        return res
+          .status(400)
+          .json({ errors: [{ msg: 'User already exists' }] });
+      }
+
+      let user = existingUsers[0] || null;
 
       if (user) {
         if (user.emailVerified === true || user.registrationPending !== true) {
@@ -87,7 +97,8 @@ router.post(
         avatar,
         password,
         emailVerified: false,
-        registrationPending: true
+        registrationPending: true,
+        emailVerificationSentAt: new Date()
       });
 
       const salt = await bcrypt.genSalt(10);
@@ -139,11 +150,22 @@ router.post('/verify-email', async (req, res) => {
 
   try {
     const tokenHash = hashVerificationToken(token);
-    const user = await User.findOne({
-      emailVerificationTokenHash: tokenHash,
+    const now = new Date();
+    const tokenQuery = {
       emailVerified: { $ne: true },
-      emailVerificationExpires: { $gt: new Date() }
-    });
+      $or: [
+        {
+          emailVerificationTokenHash: tokenHash,
+          emailVerificationExpires: { $gt: now }
+        },
+        {
+          emailVerificationTokens: {
+            $elemMatch: { hash: tokenHash, expires: { $gt: now } }
+          }
+        }
+      ]
+    };
+    const user = await User.findOne(tokenQuery);
 
     if (!user || !(await bcrypt.compare(password, user.password))) {
       return res.status(400).json({ msg: 'Verification link is invalid or expired' });
@@ -152,15 +174,15 @@ router.post('/verify-email', async (req, res) => {
     const verifiedUser = await User.findOneAndUpdate(
       {
         _id: user._id,
-        emailVerificationTokenHash: tokenHash,
-        emailVerified: { $ne: true },
-        emailVerificationExpires: { $gt: new Date() }
+        ...tokenQuery
       },
       {
         $set: { emailVerified: true },
         $unset: {
           emailVerificationTokenHash: 1,
           emailVerificationExpires: 1,
+          emailVerificationTokens: 1,
+          emailVerificationSentAt: 1,
           registrationPending: 1
         }
       },
@@ -185,24 +207,65 @@ router.post('/verify-email', async (req, res) => {
 
 router.post('/resend-verification', async (req, res) => {
   const email = typeof req.body?.email === 'string'
-    ? req.body.email.trim().toLowerCase()
+    ? req.body.email.trim()
     : '';
 
   try {
     if (email) {
-      const user = await User.findOne({
-        email: { $regex: `^${escapeRegex(email)}$`, $options: 'i' },
+      const user = await findUserByEmail(User, email, {
         emailVerified: { $ne: true }
       });
       if (user && user.emailVerified !== true) {
+        const now = new Date();
+        await User.updateOne(
+          { _id: user._id, emailVerified: { $ne: true } },
+          { $pull: { emailVerificationTokens: { expires: { $lte: now } } } }
+        );
+
+        const claimTime = new Date();
+        const cooldownCutoff = new Date(claimTime.getTime() - resendCooldownMs);
+        const previousSentAt = user.emailVerificationSentAt;
         const { token, tokenHash } = createVerificationToken();
-        user.emailVerificationTokenHash = tokenHash;
-        user.emailVerificationExpires = verificationExpiry();
-        await user.save();
-        try {
-          await sendVerificationEmail(user.email, user.name, token);
-        } catch (err) {
-          console.error(err.message);
+        const claimedUser = await User.findOneAndUpdate(
+          {
+            _id: user._id,
+            emailVerified: { $ne: true },
+            $or: [
+              { emailVerificationSentAt: { $exists: false } },
+              { emailVerificationSentAt: null },
+              { emailVerificationSentAt: { $lte: cooldownCutoff } }
+            ]
+          },
+          {
+            $set: { emailVerificationSentAt: claimTime },
+            $push: {
+              emailVerificationTokens: {
+                hash: tokenHash,
+                expires: verificationExpiry()
+              }
+            }
+          },
+          { new: true }
+        );
+
+        if (claimedUser) {
+          try {
+            await sendVerificationEmail(user.email, user.name, token);
+          } catch (err) {
+            const rollback = {
+              $pull: { emailVerificationTokens: { hash: tokenHash } }
+            };
+            if (previousSentAt) {
+              rollback.$set = { emailVerificationSentAt: previousSentAt };
+            } else {
+              rollback.$unset = { emailVerificationSentAt: 1 };
+            }
+            await User.updateOne(
+              { _id: user._id, emailVerificationSentAt: claimTime },
+              rollback
+            );
+            console.error(err.message);
+          }
         }
       }
     }
