@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { connect } from 'react-redux';
 import PropTypes from 'prop-types';
-import { login } from '../../actions/auth';
+import { login, resendVerification } from '../../actions/auth';
 
-const Login = ({ login, isAuthenticated }) => {
+const Login = ({ login, resendVerification, isAuthenticated }) => {
   const [formData, setFormData] = useState({
     email: '',
     password: ''
@@ -19,6 +19,8 @@ const Login = ({ login, isAuthenticated }) => {
     e.preventDefault();
     login(email, password);
   };
+
+  const onResend = () => resendVerification(email);
 
   if (isAuthenticated) {
     return <Navigate to="/dashboard" />;
@@ -52,6 +54,9 @@ const Login = ({ login, isAuthenticated }) => {
         </div>
         <input type="submit" className="btn btn-primary" value="Login" />
       </form>
+      <button type="button" className="btn btn-light my-1" onClick={onResend}>
+        Resend verification email
+      </button>
       <p className="my-1">
         Don't have an account? <Link to="/register">Sign Up</Link>
       </p>
@@ -61,6 +66,7 @@ const Login = ({ login, isAuthenticated }) => {
 
 Login.propTypes = {
   login: PropTypes.func.isRequired,
+  resendVerification: PropTypes.func.isRequired,
   isAuthenticated: PropTypes.bool
 };
 
@@ -68,4 +74,4 @@ const mapStateToProps = (state) => ({
   isAuthenticated: state.auth.isAuthenticated
 });
 
-export default connect(mapStateToProps, { login })(Login);
+export default connect(mapStateToProps, { login, resendVerification })(Login);
