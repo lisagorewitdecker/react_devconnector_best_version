@@ -6,7 +6,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const jwtSecret = require('../../config/jwt');
 const { body, validationResult } = require('express-validator');
-const normalize = require('normalize-url');
+const normalize = require('normalize-url').default ?? require('normalize-url');
 
 const User = require('../../models/User');
 const { sendVerificationEmail } = require('../../utils/email');
