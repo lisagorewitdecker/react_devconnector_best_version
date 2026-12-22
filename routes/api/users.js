@@ -163,7 +163,6 @@ router.post(
       user.verificationToken = tokenHash;
       user.verificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-      const { token, tokenHash } = createVerificationToken();
       user.emailVerificationTokenHash = tokenHash;
       user.emailVerificationExpires = verificationExpiry();
 
