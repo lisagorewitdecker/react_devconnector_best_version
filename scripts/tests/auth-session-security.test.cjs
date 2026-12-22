@@ -50,7 +50,7 @@ test('rejects a valid token when its user account no longer exists', async () =>
 });
 
 test('accepts a valid token when its user account exists', async () => {
-  const token = jwt.sign({ user: { id: 'active-user' } }, jwtSecret);
+  const token = jwt.sign({ user: { id: '507f1f77bcf86cd799439011' } }, jwtSecret);
   const req = { header: () => token };
   const res = response();
   let nextCalled = false;
