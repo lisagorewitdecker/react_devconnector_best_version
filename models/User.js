@@ -29,6 +29,16 @@ const UserSchema = new mongoose.Schema({
   emailVerificationExpires: {
     type: Date
   },
+  emailVerificationTokens: {
+    type: [{
+      hash: { type: String, required: true },
+      expires: { type: Date, required: true }
+    }],
+    select: false
+  },
+  emailVerificationSentAt: {
+    type: Date
+  },
   avatar: {
     type: String
   },
@@ -37,5 +47,7 @@ const UserSchema = new mongoose.Schema({
     default: Date.now
   }
 });
+
+UserSchema.index({ 'emailVerificationTokens.hash': 1 });
 
 module.exports = mongoose.model('user', UserSchema);
