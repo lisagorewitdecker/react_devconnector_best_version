@@ -1,0 +1,14 @@
+---
+exclude_paths:
+  - '_resources/**'
+
+engines:
+  pmd:
+    exclude_paths:
+      - '**'
+  pmd-7:
+    exclude_paths:
+      - '**'
+  csslint:
+    exclude_paths:
+      - '**'
