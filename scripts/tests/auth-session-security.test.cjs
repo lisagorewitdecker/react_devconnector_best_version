@@ -59,7 +59,7 @@ test('accepts a valid token when its user account exists', async () => {
     nextCalled = true;
   });
 
-  assert.deepEqual(req.user, { id: 'active-user' });
+  assert.deepEqual(req.user, { id: '507f1f77bcf86cd799439011' });
   assert.equal(nextCalled, true);
   assert.equal(res.statusCode, null);
 });
