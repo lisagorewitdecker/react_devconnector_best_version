@@ -27,7 +27,7 @@ let currentState = store.getState();
 
 store.subscribe(() => {
   // keep track of the previous and current state to compare changes
-  let previousState = currentState;
+  const previousState = currentState;
   currentState = store.getState();
   // if the token changes set the value in localStorage and axios headers
   if (previousState.auth.token !== currentState.auth.token) {
