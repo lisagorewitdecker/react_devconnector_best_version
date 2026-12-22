@@ -5,8 +5,7 @@ const router = express.Router();
 const auth = require('../../middleware/auth');
 const { body, check, validationResult } = require('express-validator');
 // bring in normalize to give us a proper url, regardless of what user entered
-const normalizeUrlModule = require('normalize-url');
-const normalize = normalizeUrlModule.default ?? normalizeUrlModule;
+const normalize = require('normalize-url').default ?? require('normalize-url');
 const checkObjectId = require('../../middleware/checkObjectId');
 
 const Profile = require('../../models/Profile');
