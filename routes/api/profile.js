@@ -60,6 +60,7 @@ router.post(
   ),
   ...['website', 'youtube', 'twitter', 'instagram', 'linkedin', 'facebook'].map(
     (field) => check(field).optional({ checkFalsy: true }).custom(isValidUrl)
+  ),
   check('skills', 'Skills must be a non-empty string or an array of strings')
     .custom((_value, { req }) => {
       const value = req.body.skills;
