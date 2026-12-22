@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "axios": ">=0.33.0",
-    "bcryptjs": "^2.4.3",
+    "bcryptjs": "^3.0.3",
     "config": "^3.3.3",
     "express": "^4.17.1",
     "express-rate-limit": "^8.7.1",
