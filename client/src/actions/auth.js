@@ -37,8 +37,6 @@ async function registerUser(formData, dispatch) {
     const res = await api.post('/users', formData);
 
     dispatch(setAlert(res.data.msg, 'success'));
-    await api.post('/users', formData);
-    dispatch(setAlert('Registration successful. Check your email to verify your account.', 'success'));
     return true;
   } catch (err) {
     const errors = err.response?.data?.errors;
