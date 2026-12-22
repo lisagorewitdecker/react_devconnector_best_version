@@ -28,6 +28,9 @@ const UserSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  registrationPending: {
+    type: Boolean
+  },
   emailVerificationTokenHash: {
     type: String,
     select: false,

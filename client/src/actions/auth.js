@@ -59,9 +59,9 @@ export const register = (formData) => (dispatch) =>
   registerUser(formData, dispatch);
 
 // Verify Email
-export const verifyEmail = (token) => async (dispatch) => {
+export const verifyEmail = (token, password) => async (dispatch) => {
   try {
-    const res = await api.post('/users/verify-email', { token });
+    const res = await api.post('/users/verify-email', { token, password });
     dispatch({
       type: REGISTER_SUCCESS,
       payload: res.data

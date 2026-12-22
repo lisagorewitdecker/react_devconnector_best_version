@@ -154,13 +154,18 @@ New registrations require email verification. Configure `RESEND_API_KEY`,
 client URL) so the app can send verification links.
 Email verification requires `APP_URL` set to the public frontend URL and SMTP
 settings: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and
-`EMAIL_FROM`. Set `SMTP_SECURE=true` when the SMTP server expects an encrypted
-connection from the start; `SMTP_USER` and `SMTP_PASS` may both be omitted for
-SMTP relays without authentication. In development, if `SMTP_HOST` is unset, the
-verification link is printed to the server console; production requires SMTP
-configuration. New and existing accounts must verify their email before
-logging in. Existing accounts can request a link with the resend verification
-button on the login page.
+`EMAIL_FROM`. Production requires an `https://` `APP_URL`; verification also
+requires the account password, so the email link alone cannot activate an
+account. Set `SMTP_SECURE=true` when the SMTP server expects an encrypted
+connection from the start. Otherwise, STARTTLS is required with TLS 1.2 or newer;
+`SMTP_REQUIRE_TLS=false` can disable STARTTLS only outside production.
+`SMTP_USER` and `SMTP_PASS` may both be omitted for SMTP relays without
+authentication. In development, if `SMTP_HOST` is unset, the verification link
+is printed to the server console; production requires SMTP configuration. New
+and existing accounts must verify their email before logging in. Existing
+accounts can request a link with the resend verification button on the login
+page; older accounts without a pending-registration marker cannot be replaced
+by a new signup.
 
 If the application runs behind a trusted reverse proxy, set `TRUST_PROXY` to
 the proxy hop count (for example, `1`) or a trusted address/subnet. Proxy trust

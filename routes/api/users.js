@@ -5,7 +5,7 @@ const gravatar = require('gravatar');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const jwtSecret = require('../../config/jwt');
-const { check, validationResult } = require('express-validator');
+const { body, validationResult } = require('express-validator');
 const normalize = require('normalize-url');
 
 const User = require('../../models/User');
@@ -69,9 +69,9 @@ const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // @access   Public
 router.post(
   '/',
-  check('name', 'Name is required').isString().bail().notEmpty(),
-  check('email', 'Please include a valid email').isString().bail().isEmail(),
-  check(
+  body('name', 'Name is required').isString().bail().notEmpty(),
+  body('email', 'Please include a valid email').isString().bail().isEmail(),
+  body(
     'password',
     'Please enter a password with 6 or more characters'
   ).isString().bail().isLength({ min: 6 }),
@@ -94,36 +94,16 @@ router.post(
       });
 
       if (user) {
-        if (user.emailVerified === true) {
+        if (user.emailVerified === true || user.registrationPending !== true) {
           return res
             .status(400)
             .json({ errors: [{ msg: 'User already exists' }] });
         }
 
-        const now = new Date();
-        const expiresAt = new Date(user.emailVerificationExpires);
-        if (
-          user.emailVerificationExpires &&
-          Number.isFinite(expiresAt.getTime()) &&
-          expiresAt > now
-        ) {
-          return res.status(400).json({
-            errors: [
-              {
-                msg: 'Check your email for the verification link or request a new one.'
-              }
-            ]
-          });
-        }
-
         const deleted = await User.deleteOne({
           _id: user._id,
-          emailVerified: { $ne: true },
-          $or: [
-            { emailVerificationExpires: { $lte: now } },
-            { emailVerificationExpires: { $exists: false } },
-            { emailVerificationExpires: null }
-          ]
+          registrationPending: true,
+          emailVerified: { $ne: true }
         });
         if (!deleted.deletedCount) {
           return res.status(400).json({
@@ -146,7 +126,8 @@ router.post(
         email,
         avatar,
         password,
-        emailVerified: false
+        emailVerified: false,
+        registrationPending: true
       });
 
       const salt = await bcrypt.genSalt(10);
@@ -176,6 +157,7 @@ router.post(
         await User.deleteOne({
           _id: user._id,
           emailVerified: false,
+          registrationPending: true,
           emailVerificationTokenHash: tokenHash
         });
         throw err;
@@ -198,33 +180,51 @@ router.post(
 
 router.post('/verify-email', async (req, res) => {
   const token = req.body?.token;
-  if (typeof token !== 'string' || !/^[a-f0-9]{64}$/i.test(token)) {
+  const password = req.body?.password;
+  if (
+    typeof token !== 'string' ||
+    !/^[a-f0-9]{64}$/i.test(token) ||
+    typeof password !== 'string'
+  ) {
     return res.status(400).json({ msg: 'Verification link is invalid or expired' });
   }
 
   try {
-    const user = await User.findOneAndUpdate(
+    const tokenHash = hashVerificationToken(token);
+    const user = await User.findOne({
+      emailVerificationTokenHash: tokenHash,
+      emailVerified: { $ne: true },
+      emailVerificationExpires: { $gt: new Date() }
+    });
+
+    if (!user || !(await bcrypt.compare(password, user.password))) {
+      return res.status(400).json({ msg: 'Verification link is invalid or expired' });
+    }
+
+    const verifiedUser = await User.findOneAndUpdate(
       {
-        emailVerificationTokenHash: hashVerificationToken(token),
-        emailVerified: false,
+        _id: user._id,
+        emailVerificationTokenHash: tokenHash,
+        emailVerified: { $ne: true },
         emailVerificationExpires: { $gt: new Date() }
       },
       {
         $set: { emailVerified: true },
         $unset: {
           emailVerificationTokenHash: 1,
-          emailVerificationExpires: 1
+          emailVerificationExpires: 1,
+          registrationPending: 1
         }
       },
       { new: true }
     );
 
-    if (!user) {
+    if (!verifiedUser) {
       return res.status(400).json({ msg: 'Verification link is invalid or expired' });
     }
 
     const jwtToken = jwt.sign(
-      { user: { id: user.id } },
+      { user: { id: verifiedUser.id } },
       jwtSecret,
       { expiresIn: '5 days' }
     );
@@ -243,7 +243,8 @@ router.post('/resend-verification', async (req, res) => {
   try {
     if (email) {
       const user = await User.findOne({
-        email: { $regex: `^${escapeRegex(email)}$`, $options: 'i' }
+        email: { $regex: `^${escapeRegex(email)}$`, $options: 'i' },
+        emailVerified: { $ne: true }
       });
       if (user && user.emailVerified !== true) {
         const { token, tokenHash } = createVerificationToken();
