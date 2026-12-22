@@ -3,7 +3,7 @@ const axios = require('axios');
 const config = require('config');
 const router = express.Router();
 const auth = require('../../middleware/auth');
-const { check, validationResult } = require('express-validator');
+const { body, check, validationResult } = require('express-validator');
 // bring in normalize to give us a proper url, regardless of what user entered
 const normalize = require('normalize-url');
 const checkObjectId = require('../../middleware/checkObjectId');
@@ -12,19 +12,60 @@ const Profile = require('../../models/Profile');
 const User = require('../../models/User');
 const Post = require('../../models/Post');
 
-// Custom validator to check if the URL protocol is safe (http/https)
-const isValidUrl = (value) => {
-  if (value === undefined || value === null || value === '') return true;
-  if (typeof value !== 'string') return false;
+const normalizeProfileUrl = (value) => {
+  if (typeof value !== 'string') return null;
+
   try {
     const trimmedValue = value.trim();
-    const hasProtocol = /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmedValue);
-    const parsed = new URL(hasProtocol ? trimmedValue : `https://${trimmedValue}`);
+    if (!trimmedValue) return '';
+
+    const hasHttpProtocol = /^https?:\/\//i.test(trimmedValue);
+    const hostPortMatch = trimmedValue.match(
+      /^(\[[^\]]+\]|[^/?#:\s]+):(\d+)(?:[/?#].*)?$/
+    );
+    const hostname = hostPortMatch?.[1].toLowerCase();
+    const isHostPort = Boolean(hostPortMatch) && (
+      hostname === 'localhost' || hostname.includes('.') || hostname.startsWith('[')
+    );
+    const scheme = trimmedValue.match(/^([a-zA-Z][a-zA-Z\d+\-.]*):/);
+    if (scheme && !hasHttpProtocol && !isHostPort) return null;
+
+    const normalized = normalize(
+      hasHttpProtocol ? trimmedValue : `https://${trimmedValue}`,
+      { forceHttps: true }
+    );
+    const parsed = new URL(normalized);
     const isHttp = parsed.protocol === 'http:' || parsed.protocol === 'https:';
-    return isHttp && Boolean(parsed.hostname);
-  } catch (err) {
-    return false;
+    return isHttp && Boolean(parsed.hostname) && !parsed.username && !parsed.password
+      ? normalized
+      : null;
+  } catch {
+    return null;
   }
+};
+
+const isValidUrl = (value) => {
+  if (value === undefined || value === null || value === '') return true;
+  return normalizeProfileUrl(value) !== null;
+};
+
+const rejectQueryProfileFields = (req, res, next) => {
+  const fields = [
+    'status',
+    'skills',
+    'website',
+    'youtube',
+    'twitter',
+    'instagram',
+    'linkedin',
+    'facebook'
+  ];
+  if (fields.some((field) => Object.hasOwn(req.query, field))) {
+    return res.status(400).json({
+      errors: [{ msg: 'Profile fields must be sent in the request body' }]
+    });
+  }
+  return next();
 };
 
 // @route    GET api/profile/me
@@ -62,6 +103,9 @@ router.post(
   check('linkedin', 'Social links must be valid HTTP or HTTPS URLs').custom(isValidUrl),
   check('facebook', 'Social links must be valid HTTP or HTTPS URLs').custom(isValidUrl),
   check('skills', 'Skills must be a non-empty string or an array of strings')
+  rejectQueryProfileFields,
+  body('status', 'Status is required').notEmpty(),
+  body('skills', 'Skills must be a non-empty string or an array of strings')
     .custom((_value, { req }) => {
       const value = req.body.skills;
       return (
@@ -71,11 +115,11 @@ router.post(
           value.every((skill) => typeof skill === 'string'))
       );
     }),
-  check('website', 'Website must be a valid HTTP or HTTPS URL')
+  body('website', 'Website must be a valid HTTP or HTTPS URL')
     .optional({ nullable: true })
     .custom(isValidUrl),
   ...['youtube', 'twitter', 'instagram', 'linkedin', 'facebook'].map((field) =>
-    check(field, `${field} must be a valid HTTP or HTTPS URL`)
+    body(field, `${field} must be a valid HTTP or HTTPS URL`)
       .optional({ nullable: true })
       .custom(isValidUrl)
   ),
@@ -102,12 +146,9 @@ router.post(
     } = req.body;
 
     try {
-      const normalizedWebsite =
-        website && website !== ''
-          ? normalize(website, { forceHttps: true })
-          : '';
+      const normalizedWebsite = website ? normalizeProfileUrl(website) : '';
 
-      if (normalizedWebsite && !isValidUrl(normalizedWebsite)) {
+      if (normalizedWebsite === null) {
         return res
           .status(400)
           .json({ msg: 'Website must be a valid HTTP or HTTPS URL' });
@@ -119,8 +160,8 @@ router.post(
       // normalize social fields to ensure valid url
       for (const [key, value] of Object.entries(socialFields)) {
         if (value && value.length > 0) {
-          socialFields[key] = normalize(value, { forceHttps: true });
-          if (!isValidUrl(socialFields[key])) {
+          socialFields[key] = normalizeProfileUrl(value);
+          if (socialFields[key] === null) {
             return res
               .status(400)
               .json({ msg: `${key} must be a valid HTTP or HTTPS URL` });
