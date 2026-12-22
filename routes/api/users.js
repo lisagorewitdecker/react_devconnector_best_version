@@ -191,9 +191,6 @@ router.post(
           .json({ errors: [{ msg: 'User already exists' }] });
       }
       console.error(err.message);
-      res.status(503).json({
-        errors: [{ msg: 'Unable to send verification email. Please try again.' }]
-      });
       return res.status(500).send('Server error');
     }
   }
