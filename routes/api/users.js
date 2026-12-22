@@ -93,10 +93,6 @@ router.post(
         email: { $regex: `^${escapeRegex(email)}$`, $options: 'i' }
       });
 
-      if (user && user.emailVerified !== false) {
-        return res
-          .status(400)
-          .json({ errors: [{ msg: 'User already exists' }] });
       if (user) {
         if (user.emailVerified === true) {
           return res
