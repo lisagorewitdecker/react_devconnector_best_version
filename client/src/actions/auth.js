@@ -26,35 +26,67 @@ export const loadUser = () => async (dispatch) => {
       type: USER_LOADED,
       payload: res.data
     });
-  } catch (err) {
+  } catch {
     dispatch({
       type: AUTH_ERROR
     });
   }
 };
 
-// Register User
-export const register = (formData) => async (dispatch) => {
+async function registerUser(formData, dispatch) {
   try {
-    const res = await api.post('/users', formData);
-
-    dispatch({
-      type: REGISTER_SUCCESS,
-      payload: res.data
-    });
-    dispatch(loadUser());
+    await api.post('/users', formData);
+    dispatch(setAlert('Registration successful. Check your email to verify your account.', 'success'));
+    return true;
   } catch (err) {
-    const errors = err.response.data.errors;
+    const errors = err.response?.data?.errors;
 
     if (errors) {
       errors.forEach((error) => dispatch(setAlert(error.msg, 'danger')));
+    } else {
+      dispatch(setAlert(err.response?.data?.msg || 'Registration failed', 'danger'));
     }
 
     dispatch({
       type: REGISTER_FAIL
     });
+    return false;
+  }
+}
+
+// Register User
+export const register = (formData) => (dispatch) =>
+  registerUser(formData, dispatch);
+
+// Verify Email
+export const verifyEmail = (token) => async (dispatch) => {
+  try {
+    const res = await api.post('/users/verify-email', { token });
+    dispatch({
+      type: REGISTER_SUCCESS,
+      payload: res.data
+    });
+    await dispatch(loadUser());
+    return true;
+  } catch (err) {
+    const message = err.response?.data?.msg || 'Verification link is invalid or expired';
+    dispatch(setAlert(message, 'danger'));
+    return false;
   }
 };
+
+async function requestVerificationEmail(email, dispatch) {
+  try {
+    const res = await api.post('/users/resend-verification', { email });
+    dispatch(setAlert(res.data.msg, 'success'));
+  } catch {
+    dispatch(setAlert('Unable to request a verification email right now', 'danger'));
+  }
+}
+
+// Resend Email Verification
+export const resendVerification = (email) => (dispatch) =>
+  requestVerificationEmail(email, dispatch);
 
 // Login User
 export const login = (email, password) => async (dispatch) => {
@@ -70,10 +102,12 @@ export const login = (email, password) => async (dispatch) => {
 
     dispatch(loadUser());
   } catch (err) {
-    const errors = err.response.data.errors;
+    const errors = err.response?.data?.errors;
 
     if (errors) {
       errors.forEach((error) => dispatch(setAlert(error.msg, 'danger')));
+    } else {
+      dispatch(setAlert(err.response?.data?.msg || 'Login failed', 'danger'));
     }
 
     dispatch({
