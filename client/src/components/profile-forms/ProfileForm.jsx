@@ -1,4 +1,4 @@
-import React, { Fragment, useState, useEffect } from 'react';
+import { Fragment, useState, useEffect } from 'react';
 import { Link, useMatch, useNavigate } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
@@ -78,7 +78,7 @@ const ProfileForm = ({
     setFormData({ ...formData, [e.target.name]: e.target.value });
 
   const onSubmit = (e) => {
-    const editing = profile ? true : false;
+    const editing = Boolean(profile);
     e.preventDefault();
     createProfile(formData, editing).then(() => {
       if (!editing) navigate('/dashboard');

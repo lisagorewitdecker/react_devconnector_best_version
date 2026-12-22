@@ -1,4 +1,3 @@
-import React, { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import { connect } from 'react-redux';
 import PropTypes from 'prop-types';
@@ -20,10 +19,10 @@ const Navbar = ({ auth: { isAuthenticated }, logout }) => {
         </Link>
       </li>
       <li>
-        <a onClick={logout} href="#!">
+        <button type="button" onClick={logout}>
           <i className="fas fa-sign-out-alt" />{' '}
           <span className="hide-sm">Logout</span>
-        </a>
+        </button>
       </li>
     </ul>
   );
@@ -49,7 +48,7 @@ const Navbar = ({ auth: { isAuthenticated }, logout }) => {
           <i className="fas fa-code" /> DevConnector
         </Link>
       </h1>
-      <Fragment>{isAuthenticated ? authLinks : guestLinks}</Fragment>
+      {isAuthenticated ? authLinks : guestLinks}
     </nav>
   );
 };
