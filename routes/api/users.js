@@ -23,19 +23,25 @@ router.post('/verify', async (req, res) => {
 
   try {
     const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
-    const user = await User.findOne({
-      verificationToken: tokenHash,
-      verificationExpires: { $gt: new Date() }
-    });
+    const user = await User.findOneAndUpdate(
+      {
+        emailVerificationTokenHash: tokenHash,
+        emailVerified: false,
+        emailVerificationExpires: { $gt: new Date() }
+      },
+      {
+        $set: { emailVerified: true },
+        $unset: {
+          emailVerificationTokenHash: 1,
+          emailVerificationExpires: 1
+        }
+      },
+      { new: true }
+    );
 
     if (!user) {
       return res.status(400).json({ msg: 'Invalid or expired verification link' });
     }
-
-    user.emailVerified = true;
-    user.verificationToken = undefined;
-    user.verificationExpires = undefined;
-    await user.save();
 
     res.json({ msg: 'Email verified. You can now sign in.' });
   } catch (err) {
