@@ -7,8 +7,6 @@ Older commits and versions are not supported.
 
 ## Dependency Security Checks
 
-HTTP `GET` retrieves data, and HTTP `POST` submits data.
-
 The root npm override requires qs 6.16.1 for Express and body-parser, addressing
 GitHub Security Advisory (GHSA) GHSA-6pq8-jhm2-2vcw. Comma-format array
 serialization can throw on elements with non-callable own `toString`
@@ -31,10 +29,11 @@ stripping (GHSA-q3jh-wrc6-jgq8), incomplete sensitive-header regex escaping
 Run `npm run test:security` after dependency updates. Loopback-only regression
 tests verify credential stripping for array and object headers, cross-realm
 custom sensitive-header lists, literal matching of `^` and `|` without stripping
-unrelated headers, same-origin credential retention, POST-to-GET
-content-header cleanup, and Axios redirect compatibility. Both lockfiles are
-checked for vulnerable versions; the client currently has no follow-redirects
-dependency. The existing CodeQL workflow also runs these tests.
+unrelated headers, same-origin credential retention, removal of body content
+headers when a redirect drops the request body, and Axios redirect
+compatibility. Both lockfiles are checked for vulnerable versions; the client
+currently has no follow-redirects dependency. The existing CodeQL workflow
+also runs these tests.
 
 ## Reporting a Vulnerability
 
