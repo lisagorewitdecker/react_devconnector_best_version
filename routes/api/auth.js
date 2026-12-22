@@ -40,7 +40,7 @@ router.post(
     const { password } = req.body;
 
     try {
-      let user = await User.findOne({
+      const user = await User.findOne({
         email: { $regex: `^${escapeRegex(email)}$`, $options: 'i' }
       });
 

@@ -7,7 +7,7 @@ const getVerificationUrl = (token) => {
 
   try {
     appUrl = new URL(configuredUrl);
-  } catch (err) {
+  } catch {
     throw new Error('APP_URL must be a valid HTTP or HTTPS URL');
   }
 
