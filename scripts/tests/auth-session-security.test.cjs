@@ -10,7 +10,7 @@ const jwtSecret = require('../../config/jwt');
 
 const originalExists = User.exists;
 User.exists = async ({ _id }) =>
-  _id === 'active-user' ? { _id } : null;
+  _id === '507f1f77bcf86cd799439011' ? { _id } : null;
 
 after(() => {
   User.exists = originalExists;
