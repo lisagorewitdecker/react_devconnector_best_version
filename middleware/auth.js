@@ -16,7 +16,7 @@ module.exports = async (req, res, next) => {
   let decoded;
   try {
     decoded = jwt.verify(token, jwtSecret, { algorithms: ['HS256'] });
-  } catch (err) {
+  } catch {
     return res.status(401).json({ msg: 'Token is not valid' });
   }
 

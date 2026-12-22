@@ -1,4 +1,4 @@
-import React, { Fragment } from 'react';
+import { Fragment } from 'react';
 import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import { deleteEducation } from '../../actions/profile';
@@ -14,6 +14,7 @@ const Education = ({ education, deleteEducation }) => {
       </td>
       <td>
         <button
+          type="button"
           onClick={() => deleteEducation(edu._id)}
           className="btn btn-danger"
         >
