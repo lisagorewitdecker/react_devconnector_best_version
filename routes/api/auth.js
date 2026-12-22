@@ -7,8 +7,7 @@ const jwtSecret = require('../../config/jwt');
 const { body, validationResult } = require('express-validator');
 
 const User = require('../../models/User');
-
-const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const findUserByEmail = require('../../utils/userLookup');
 
 // @route    GET api/auth
 // @desc     Get user by token
@@ -36,13 +35,11 @@ router.post(
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const email = req.body.email.trim().toLowerCase();
+    const email = req.body.email.trim();
     const { password } = req.body;
 
     try {
-      const user = await User.findOne({
-        email: { $regex: `^${escapeRegex(email)}$`, $options: 'i' }
-      });
+      const user = await findUserByEmail(User, email);
 
       if (!user) {
         return res

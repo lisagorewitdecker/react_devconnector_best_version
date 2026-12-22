@@ -9,6 +9,17 @@ const api = axios.create({
     'Content-Type': 'application/json'
   }
 });
+
+const requestAuthToken = (error) => {
+  const headers = error?.config?.headers;
+  const token = typeof headers?.get === 'function'
+    ? headers.get('x-auth-token')
+    : headers?.['x-auth-token'] ?? headers?.['X-Auth-Token'];
+  return token || undefined;
+};
+
+export const isCurrentAuthRequest = (error) =>
+  requestAuthToken(error) === (store.getState().auth.token || undefined);
 /*
   NOTE: intercept any error responses from the api
  and check if the token is no longer valid.
@@ -20,7 +31,7 @@ const api = axios.create({
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401) {
+    if (err.response?.status === 401 && isCurrentAuthRequest(err)) {
       store.dispatch({ type: LOGOUT });
     }
     return Promise.reject(err);

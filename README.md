@@ -162,7 +162,9 @@ is printed to the server console; production requires SMTP configuration. New
 and existing accounts must verify their email before logging in. Existing
 accounts can request a link with the resend verification button on the login
 page; older accounts without a pending-registration marker cannot be replaced
-by a new signup.
+by a new signup. Resend requests are limited to one every five minutes per
+account, and previously sent links remain valid until they expire or the account
+is verified.
 
 If the application runs behind a trusted reverse proxy, set `TRUST_PROXY` to
 the proxy hop count (for example, `1`) or a trusted address/subnet. Proxy trust

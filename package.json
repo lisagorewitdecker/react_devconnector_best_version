@@ -4,7 +4,7 @@
   "description": "Social network for developers",
   "main": "server.js",
   "scripts": {
-    "test:security": "node --test scripts/tests/follow-redirects-security.test.cjs scripts/tests/qs-security.test.cjs scripts/tests/body-parser-security.test.cjs scripts/tests/email-verification.test.cjs scripts/tests/email-transport-security.test.cjs",
+    "test:security": "node --test scripts/tests/follow-redirects-security.test.cjs scripts/tests/qs-security.test.cjs scripts/tests/body-parser-security.test.cjs scripts/tests/email-verification.test.cjs scripts/tests/email-transport-security.test.cjs scripts/tests/profile-url-validation.test.cjs",
     "start": "node server",
     "server": "node --watch server.js",
     "client": "npm start --prefix client",
