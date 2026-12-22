@@ -2,56 +2,75 @@
 
 > Social network for developers
 
-This is a MERN stack application from the "MERN Stack Front To Back" course on [Udemy](https://www.udemy.com/mern-stack-front-to-back/?couponCode=TRAVERSYMEDIA). It is a small social network app that includes authentication, profiles and forum posts.
+This is a MERN stack application from the "MERN Stack Front To Back" course
+on [Udemy][udemy]. It is a small social network app that includes
+authentication, profiles and forum posts.
 
 **DO NOT SHARE ANY TOKENS THAT HAVE PERMISSIONS**
-This would leave your account or repositories vulnerable, depending on permissions set.
 
-It would also be worth adding your `default.json` config file to `.gitignore`
-If git has been previously tracking your `default.json` file then...
+This would leave your account or repositories vulnerable, depending on the
+permissions set.
+
+It would also be worth adding your `default.json` config file to `.gitignore`.
+If git has been previously tracking your `default.json` file then:
 
 ```bash
 git rm --cached config/default.json
 ```
 
-Then add your token to the config file and confirm that the file is untracked with `git status` before pushing to GitHub.
-GitHub does have your back here though. If you accidentally push code to a repository that contains a valid access token, GitHub will revoke that token. 
+Then add your token to the config file and confirm that it is untracked with
+`git status` before pushing to GitHub.
+
+If you accidentally push a valid access token to GitHub, GitHub will revoke it.
 
 ## Component reuse ♻️
 
-The EditProfile and CreateProfile have been reduced to one component [ProfileForm.js](https://github.com/bradtraversy/devconnector_2.0/blob/master/client/src/components/profile-forms/ProfileForm.js)  
-The majority of this logic came from the refactrored EditProfile Component, which was initially changed to fix the issues with the use of useEffect we see in this component.
+The EditProfile and CreateProfile components have been combined into
+[`ProfileForm.jsx`](client/src/components/profile-forms/ProfileForm.jsx).
+Most of its logic came from the refactored EditProfile component, which was
+changed to fix issues with `useEffect`.
 
-If you want to address the linter warnings in EditProfile then this is the component you are looking for.
+If you want to address the linter warnings in EditProfile, this is the
+component to update.
 
 ## Log user out on token expiration 🔐
 
-If the Json Web Token expires then it should log the user out and end the authentication of their session.
+If the JSON Web Token expires, the application logs out the user and ends the
+authenticated session.
 
-We can do this using a [axios interceptor](https://github.com/axios/axios#interceptors) together paired with creating an instance of axios.  
-The interceptor, well... intercepts any response and checks the response from our api for a `401` status in the response.  
-ie. the token has now expired and is no longer valid, or no valid token was sent.  
-If such a status exists then we log out the user and clear the profile from redux state.
+We do this with an [Axios interceptor][axios-interceptors] and an Axios
+instance. The interceptor checks each API response for a `401` status, which
+means the token expired, is invalid, or was not sent. The application then
+logs out the user and clears the profile from Redux state.
 
-**You can see the implementation of the interceptor and axios instance in [utils/api.js](https://github.com/bradtraversy/devconnector_2.0/blob/master/client/src/utils/api.js)**
+The interceptor and Axios instance are implemented in
+[`client/src/utils/api.js`](client/src/utils/api.js).
 
-Creating an instance of axios also cleans up our action creators in [actions/auth.js](https://github.com/bradtraversy/devconnector_2.0/blob/master/client/src/actions/auth.js), [actions/profile.js](https://github.com/bradtraversy/devconnector_2.0/blob/master/client/src/actions/profile.js) and [actions/post.js](https://github.com/bradtraversy/devconnector_2.0/blob/master/client/src/actions/post.js)
+Using an Axios instance also simplifies the action creators in
+[`client/src/actions/auth.js`](client/src/actions/auth.js),
+[`client/src/actions/profile.js`](client/src/actions/profile.js), and
+[`client/src/actions/post.js`](client/src/actions/post.js).
 
-Note that implementing this change also requires that you use the updated code in [utils/setAuthToken.js](https://github.com/bradtraversy/devconnector_2.0/blob/master/client/src/utils/setAuthToken.js)
-Which also in turn depends on [utils/api.js](https://github.com/bradtraversy/devconnector_2.0/blob/master/client/src/utils/api.js)
-I would also recommending updating to use a [redux subscription](https://github.com/bradtraversy/devconnector_2.0#redux-subscription-to-manage-local-storage-) to mange setting of the auth token in headers and local storage.
+This change also requires the updated
+[`client/src/utils/setAuthToken.js`](client/src/utils/setAuthToken.js), which
+depends on [`client/src/utils/api.js`](client/src/utils/api.js). Consider
+using a [Redux subscription][redux-subscription] to set the auth token in the
+headers and local storage.
 
 ## Remove Moment 🗑️
 
-As some of you may be aware, [Moment.js](https://www.npmjs.com/package/moment) which [react-moment](https://www.npmjs.com/package/react-moment) depends on has since become _legacy code_.\
-The maintainers of Moment.js now recommend finding an alternative to their package.
+As some of you may be aware, [Moment.js][moment] (a dependency of
+[react-moment][react-moment]) has become _legacy code_.
+The maintainers of Moment.js now recommend finding an alternative to their
+package.
 
 > Moment.js is a legacy project, now in maintenance mode.\
->  In most cases, you should choose a different library.\
->  For more details and recommendations, please see Project Status in the docs.\
->  Thank you.
+> In most cases, you should choose a different library.\
+> For more details and recommendations, see Project Status in the docs.\
+> Thank you.
 
-Create a [utils/formatDate.js](https://github.com/bradtraversy/devconnector_2.0/blob/master/client/src/utils/formatDate.js) file, with the following code...
+Create a [`formatDate.js`](client/src/utils/formatDate.js) file with the
+following code:
 
 ```javascript
 function formatDate(date) {
@@ -61,7 +80,7 @@ function formatDate(date) {
 export default formatDate;
 ```
 
-Then in our [Education.js](https://github.com/bradtraversy/devconnector_2.0/blob/master/client/src/components/dashboard/Education.js) component, import the new function...
+Then import the function into the Education component:
 
 ```javascript
 import formatDate from '../../utils/formatDate';
@@ -75,67 +94,64 @@ And use it instead of Moment...
 </td>
 ```
 
-So wherever you use `<Moment />` you can change to use the `formatDate` function.\
-Files to change would be...
+Wherever you use `<Moment />`, you can use the `formatDate` function instead.
+Update these files:
 
-- [Education.js](https://github.com/bradtraversy/devconnector_2.0/blob/master/client/src/components/dashboard/Education.js)
-- [Experience.js](https://github.com/bradtraversy/devconnector_2.0/blob/master/client/src/components/dashboard/Experience.js)
-- [CommentItem.js](https://github.com/bradtraversy/devconnector_2.0/blob/master/client/src/components/post/CommentItem.js)
-- [PostItem.js](https://github.com/bradtraversy/devconnector_2.0/blob/master/client/src/components/posts/PostItem.js)
-- [ProfileEducation.js](https://github.com/bradtraversy/devconnector_2.0/blob/master/client/src/components/profile/ProfileEducation.js)
-- [ProfileExperience.js](https://github.com/bradtraversy/devconnector_2.0/blob/master/client/src/components/profile/ProfileExperience.js)
+- [`Education.jsx`](client/src/components/dashboard/Education.jsx)
+- [`Experience.jsx`](client/src/components/dashboard/Experience.jsx)
+- [`CommentItem.jsx`](client/src/components/post/CommentItem.jsx)
+- [`PostItem.jsx`](client/src/components/posts/PostItem.jsx)
+- [`ProfileEducation.jsx`](client/src/components/profile/ProfileEducation.jsx)
+- [`ProfileExperience.jsx`](client/src/components/profile/ProfileExperience.jsx)
 
-If you're updating your project you will now be able to uninstall **react-moment** and **moment** as project dependencies.
+You can now uninstall **react-moment** and **moment** from your project.
 
 ## React Router V6 🧭
 
-Since the course was released [React Router](https://reactrouter.com) has been updated to version 6
-which includes some breaking changes.
-You can see the official migration guide from version 5 [here](https://reactrouter.com/docs/en/v6/upgrading/v5).
+Since the course was released, [React Router](https://reactrouter.com) has
+been updated to version 6, which includes some breaking changes.
+See the official [React Router v5 upgrade guide][router-upgrade].
 
 ### To summarize the changes
 
-Instead of a `<Switch />` we now use a [`<Routes />`](https://reactrouter.com/docs/en/v6/api#routes-and-route) component.
-
-The [`<Route />`](https://reactrouter.com/docs/en/v6/api#routes-and-route) component no longer receives a **_component_** prop, instead we
-pass a **_element_** prop which should be a React element i.e. JSX. Routing is
-also now relative to the component.
-
-For redirection and Private routing we can no longer use `<Redirect />`, we now
-have available a [`<Navigate />`](https://reactrouter.com/docs/en/v6/api#navigate) component.
-
-We no longer have access to the **_match_** and **_history_** objects in our
-component props. Instead of the match object for routing parameters we can use
-the [**useParams**](https://reactrouter.com/docs/en/v6/api#useparams) hook, and in place of using the history object to _push_
-onto the router we can use the [**useNavigate**](https://reactrouter.com/docs/en/v6/api#usenavigate) hook.
-
-The above changes do actually clean up the routing considerably with all
-application routing in one place in [App.js](client/src/App.js).
-Our [PrivateRoute](client/src/components/routing/PrivateRoute.js) is a good deal
-simpler now and no longer needs to use a render prop.
-
-With moving all of the routing to App.js this did affect the styling as all
-routes needed to be inside the original `<section className="container">`.
-To solve this each page component in App.js (any child of a `<Route />`) gets
-wrapped in it's own `<section className="container">`, So we no longer need that
-in App.js. In most cases this just replaces the outer `<Fragment />` in the
+Instead of a `<Switch />`, we now use a [`<Routes />`](https://reactrouter.com)
 component.
 
-The styling also affected the [`<Alert />`](client/src/components/layout/Alert.js)
-component as this will show in
-addition to other page components adding it's own `<section>` would mean extra
-content shift when the alerts show. To solve this the alerts have been given
-their [own styling](https://github.com/bradtraversy/devconnector_2.0/blob/c5b1fc48ccfecf30b6ed85f228a337f82d93e3f9/client/src/App.css#L579) so they are `position: fixed;` and we get no content shift,
-which additionally makes for a smoother UI with the alerts popping up in the top
-right of the screen.
+The [`<Route />`](https://reactrouter.com) component no longer receives a
+**_component_** prop; instead, we pass a **_element_** prop, which should be a
+React element (JSX). Routing is also relative to the component.
+
+For redirection and Private routing we can no longer use `<Redirect />`, we now
+have available a [`<Navigate />`](https://reactrouter.com) component.
+
+We no longer have access to the **_match_** and **_history_** objects in our
+component props. For routing parameters, we can use the `useParams` hook. To
+_push_ onto the router, we can use the `useNavigate` hook instead of the
+history object.
+
+These changes simplify routing by keeping it in one place in
+[`App.jsx`](client/src/App.jsx). The
+[`PrivateRoute`](client/src/components/routing/PrivateRoute.jsx) component is
+also simpler and no longer needs a render prop.
+
+Moving the routes to `App.jsx` affected the styling because all routes needed
+to be inside the original `<section className="container">`. Each page
+component (a child of `<Route />`) now gets its own container section, so it is
+not needed in `App.jsx`. In most cases, this replaces the outer `<Fragment />`.
+
+The [`Alert`](client/src/components/layout/Alert.jsx) component also needed
+different styling. Giving it a section would shift the page content, so it is
+positioned with fixed styling in
+[`App.css`](client/src/App.css#L610). This keeps the layout stable while alerts
+appear in the top-right corner.
 
 ---
 
-# Quick Start 🚀
+## Quick Start 🚀
 
 Requires Node.js 22.12 or newer.
 
-### Add a default.json file in config folder with the following
+### Add a `default.json` file to the config folder
 
 ```json
 {
@@ -154,7 +170,8 @@ settings: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and
 `EMAIL_FROM`. Production requires an `https://` `APP_URL`; verification also
 requires the account password, so the email link alone cannot activate an
 account. Set `SMTP_SECURE=true` when the SMTP server expects an encrypted
-connection from the start. Otherwise, STARTTLS is required with TLS 1.2 or newer;
+connection from the start. Otherwise, STARTTLS is required with TLS 1.2 or
+newer;
 `SMTP_REQUIRE_TLS=false` can disable STARTTLS only outside production.
 `SMTP_USER` and `SMTP_PASS` may both be omitted for SMTP relays without
 authentication. In development, if `SMTP_HOST` is unset, the verification link
@@ -198,7 +215,7 @@ npm run build
 
 ### Test production before deploy
 
-After running a build in the client 👆, cd into the root of the project.  
+After running a build in the client 👆, cd into the root of the project.
 And run...
 
 Linux/Unix
@@ -218,8 +235,9 @@ Check in browser on [http://localhost:5000/](http://localhost:5000/)
 
 ### Deploy to Heroku
 
-If you followed the sensible advice above and included `config/default.json` and `config/production.json` in your .gitignore file, then pushing to Heroku will omit your config files from the push.  
-However, Heroku needs these files for a successful build.  
+If you included `config/default.json` and `config/production.json` in your
+`.gitignore` file, pushing to Heroku will omit them. Heroku needs these files
+for a successful build.
 So how to get them to Heroku without commiting them to GitHub?
 
 What I suggest you do is create a local only branch, lets call it _production_.
@@ -236,7 +254,8 @@ Add the config file...
 git add -f config/production.json
 ```
 
-This will track the file in git on this branch only. **DON'T PUSH THE PRODUCTION BRANCH TO GITHUB**
+This tracks the file on this branch only. **DON'T PUSH THE PRODUCTION BRANCH
+TO GITHUB.**
 
 Commit...
 
@@ -258,7 +277,9 @@ git push heroku production:main
 
 Now Heroku will have the config it needs to build the project.
 
-> **Don't forget to make sure your production database is not whitelisted in MongoDB Atlas, otherwise the database connection will fail and your app will crash.**
+> **Don't forget to make sure your production database is not whitelisted in
+> MongoDB Atlas, otherwise the database connection will fail and your app will
+> crash.**
 
 After deployment you can delete the production branch if you like.
 
@@ -267,15 +288,16 @@ git checkout main
 git branch -D production
 ```
 
-Or you can leave it to merge and push updates from another branch.  
-Make any changes you need on your main branch and merge those into your production branch.
+Or leave it to merge and push updates from another branch.
+Make any changes you need on your main branch and merge those into your
+production branch.
 
 ```bash
 git checkout production
 git merge main
 ```
 
-Once merged you can push to heroku as above and your site will rebuild and be updated.
+Once merged, push to Heroku as above to rebuild and update your site.
 
 ---
 
@@ -292,3 +314,10 @@ Lisa M Gorewit-Decker
 ### License
 
 This project is licensed under the MIT License
+
+[axios-interceptors]: https://github.com/axios/axios#interceptors
+[moment]: https://www.npmjs.com/package/moment
+[react-moment]: https://www.npmjs.com/package/react-moment
+[redux-subscription]: https://github.com/lisagorewitdecker/react_devconnector_best_version/blob/main/client/src/store.js
+[router-upgrade]: https://reactrouter.com/docs/en/v6/upgrading/v5
+[udemy]: https://www.udemy.com/mern-stack-front-to-back/

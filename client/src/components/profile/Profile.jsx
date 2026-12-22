@@ -1,4 +1,4 @@
-import React, { Fragment, useEffect } from 'react';
+import { Fragment, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import { Link, useParams } from 'react-router-dom';
 import { connect } from 'react-redux';
@@ -38,14 +38,12 @@ const Profile = ({ getProfileById, profile: { profile }, auth }) => {
             <div className="profile-exp bg-white p-2">
               <h2 className="text-primary">Experience</h2>
               {profile.experience.length > 0 ? (
-                <Fragment>
-                  {profile.experience.map((experience) => (
-                    <ProfileExperience
-                      key={experience._id}
-                      experience={experience}
-                    />
-                  ))}
-                </Fragment>
+                profile.experience.map((experience) => (
+                  <ProfileExperience
+                    key={experience._id}
+                    experience={experience}
+                  />
+                ))
               ) : (
                 <h4>No experience credentials</h4>
               )}
@@ -54,14 +52,12 @@ const Profile = ({ getProfileById, profile: { profile }, auth }) => {
             <div className="profile-edu bg-white p-2">
               <h2 className="text-primary">Education</h2>
               {profile.education.length > 0 ? (
-                <Fragment>
-                  {profile.education.map((education) => (
-                    <ProfileEducation
-                      key={education._id}
-                      education={education}
-                    />
-                  ))}
-                </Fragment>
+                profile.education.map((education) => (
+                  <ProfileEducation
+                    key={education._id}
+                    education={education}
+                  />
+                ))
               ) : (
                 <h4>No education credentials</h4>
               )}
