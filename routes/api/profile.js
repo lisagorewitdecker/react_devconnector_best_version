@@ -36,7 +36,7 @@ const normalizeProfileUrl = (value) => {
     );
     const parsed = new URL(normalized);
     const isHttp = parsed.protocol === 'http:' || parsed.protocol === 'https:';
-    return isHttp && Boolean(parsed.hostname) && !parsed.username && !parsed.password
+    return isHttp && parsed.hostname && !parsed.username && !parsed.password
       ? normalized
       : null;
   } catch {
