@@ -3,7 +3,6 @@ const router = express.Router();
 const crypto = require('node:crypto');
 const gravatar = require('gravatar');
 const bcrypt = require('bcryptjs');
-const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const jwtSecret = require('../../config/jwt');
 const { check, validationResult } = require('express-validator');
