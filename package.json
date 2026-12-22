@@ -6,6 +6,7 @@
   "scripts": {
     "test:security": "node --test scripts/tests/follow-redirects-security.test.cjs scripts/tests/qs-security.test.cjs",
     "test:security": "node --test scripts/tests/follow-redirects-security.test.cjs scripts/tests/body-parser-security.test.cjs scripts/tests/email-verification.test.cjs",
+    "test:security": "node --test scripts/tests/follow-redirects-security.test.cjs scripts/tests/qs-security.test.cjs scripts/tests/body-parser-security.test.cjs scripts/tests/email-verification.test.cjs",
     "start": "node server",
     "server": "node --watch server.js",
     "client": "npm start --prefix client",
@@ -27,6 +28,7 @@
     "gravatar": "^1.8.1",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.4",
+    "nodemailer": "^10.6.10",
     "normalize-url": "^5.3.0"
   },
   "devDependencies": {

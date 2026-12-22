@@ -8,6 +8,8 @@ const { check, validationResult } = require('express-validator');
 
 const User = require('../../models/User');
 
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 // @route    GET api/auth
 // @desc     Get user by token
 // @access   Private
@@ -26,18 +28,21 @@ router.get('/', auth, async (req, res) => {
 // @access   Public
 router.post(
   '/',
-  check('email', 'Please include a valid email').isEmail(),
-  check('password', 'Password is required').exists(),
+  check('email', 'Please include a valid email').isString().bail().isEmail(),
+  check('password', 'Password is required').isString().bail().notEmpty(),
   async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const { email, password } = req.body;
+    const email = req.body.email.trim().toLowerCase();
+    const { password } = req.body;
 
     try {
-      let user = await User.findOne({ email: { $eq: email } });
+      const user = await User.findOne({
+        email: { $regex: `^${escapeRegex(email)}$`, $options: 'i' }
+      });
 
       if (!user) {
         return res
@@ -56,6 +61,9 @@ router.post(
       if (user.emailVerified === false) {
         return res.status(403).json({
           errors: [{ msg: 'Please verify your email before logging in.' }]
+      if (user.emailVerified !== true) {
+        return res.status(403).json({
+          msg: 'Please verify your email address before logging in'
         });
       }
 
@@ -65,15 +73,12 @@ router.post(
         }
       };
 
-      jwt.sign(
+      const token = jwt.sign(
         payload,
         jwtSecret,
-        { expiresIn: '5 days' },
-        (err, token) => {
-          if (err) throw err;
-          res.json({ token });
-        }
+        { expiresIn: '5 days' }
       );
+      return res.json({ token });
     } catch (err) {
       console.error(err.message);
       res.status(500).send('Server error');

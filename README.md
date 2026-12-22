@@ -152,6 +152,19 @@ of version control.
 New registrations require email verification. Configure `RESEND_API_KEY`,
 `EMAIL_FROM` (a sender verified with Resend), and `CLIENT_URL` (the public
 client URL) so the app can send verification links.
+Email verification requires `APP_URL` set to the public frontend URL and SMTP
+settings: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and
+`EMAIL_FROM`. Set `SMTP_SECURE=true` when the SMTP server expects an encrypted
+connection from the start; `SMTP_USER` and `SMTP_PASS` may both be omitted for
+SMTP relays without authentication. In development, if `SMTP_HOST` is unset, the
+verification link is printed to the server console; production requires SMTP
+configuration. New and existing accounts must verify their email before
+logging in. Existing accounts can request a link with the resend verification
+button on the login page.
+
+If the application runs behind a trusted reverse proxy, set `TRUST_PROXY` to
+the proxy hop count (for example, `1`) or a trusted address/subnet. Proxy trust
+is disabled by default; only enable it for proxies you control.
 
 ### Install server dependencies
 
