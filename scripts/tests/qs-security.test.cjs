@@ -82,7 +82,7 @@ for (const [label, consumerRequire] of [
   });
 }
 
-test('Express retains nested query and URL-encoded form parsing', {
+test('Express 5 uses simple query parsing and retains nested form parsing', {
   timeout: 5000,
 }, async (t) => {
   const express = require('express');
@@ -117,7 +117,7 @@ test('Express retains nested query and URL-encoded form parsing', {
     req.end('user[name]=Ada&roles[]=reader&roles[]=writer');
   });
   assert.deepEqual(result, {
-    query: { filter: { name: 'Ada' }, tags: ['js', 'node'] },
+    query: { 'filter[name]': 'Ada', 'tags[]': ['js', 'node'] },
     body: { user: { name: 'Ada' }, roles: ['reader', 'writer'] },
   });
 });
