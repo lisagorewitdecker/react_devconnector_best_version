@@ -4,7 +4,7 @@ const bcrypt = require('bcryptjs');
 const auth = require('../../middleware/auth');
 const jwt = require('jsonwebtoken');
 const jwtSecret = require('../../config/jwt');
-const { check, validationResult } = require('express-validator');
+const { body, validationResult } = require('express-validator');
 
 const User = require('../../models/User');
 
@@ -28,8 +28,8 @@ router.get('/', auth, async (req, res) => {
 // @access   Public
 router.post(
   '/',
-  check('email', 'Please include a valid email').isString().bail().isEmail(),
-  check('password', 'Password is required').isString().bail().notEmpty(),
+  body('email', 'Please include a valid email').isString().bail().isEmail(),
+  body('password', 'Password is required').isString().bail().notEmpty(),
   async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {

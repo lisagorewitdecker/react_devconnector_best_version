@@ -13,6 +13,7 @@ const getVerificationUrl = (token) => {
 
   if (
     !['http:', 'https:'].includes(appUrl.protocol) ||
+    (process.env.NODE_ENV === 'production' && appUrl.protocol !== 'https:') ||
     appUrl.username ||
     appUrl.password
   ) {
@@ -51,10 +52,15 @@ const sendVerificationEmail = async (to, name, token) => {
     throw new Error('EMAIL_FROM must be configured to send verification emails');
   }
 
+  const secure = process.env.SMTP_SECURE === 'true';
+  const requireTls = process.env.NODE_ENV === 'production' ||
+    process.env.SMTP_REQUIRE_TLS !== 'false';
   const transport = nodemailer.createTransport({
     host,
     port,
-    secure: process.env.SMTP_SECURE === 'true',
+    secure,
+    ...(!secure && requireTls ? { requireTLS: true } : {}),
+    tls: { minVersion: 'TLSv1.2' },
     ...(user && pass ? { auth: { user, pass } } : {})
   });
 

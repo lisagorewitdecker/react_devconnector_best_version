@@ -12,6 +12,26 @@ test('email verification gates registration, login, and authenticated requests',
   const users = new Map();
   const sentEmails = [];
 
+  const matches = (user, query) => Object.entries(query).every(([key, condition]) => {
+    if (key === '$or') return condition.some((clause) => matches(user, clause));
+    const value = user[key];
+    if (condition && typeof condition === 'object' && !(condition instanceof Date)) {
+      return Object.entries(condition).every(([operator, expected]) => {
+        if (operator === '$regex') {
+          return new RegExp(expected, condition.$options).test(value || '');
+        }
+        if (operator === '$options') return true;
+        if (operator === '$ne') return value !== expected;
+        if (operator === '$gt') return value > expected;
+        if (operator === '$lte') return value <= expected;
+        if (operator === '$exists') return Object.hasOwn(user, key) === expected;
+        return false;
+      });
+    }
+    if (condition === null) return value == null;
+    return value === condition;
+  });
+
   class TestUser {
     constructor(fields) {
       Object.assign(this, fields);
@@ -25,32 +45,18 @@ test('email verification gates registration, login, and authenticated requests',
     }
 
     static async findOne(query) {
-      const emailQuery = query.email;
-      if (emailQuery?.$regex) {
-        const expression = new RegExp(emailQuery.$regex, emailQuery.$options);
-        return [...users.values()].find((user) => expression.test(user.email)) || null;
-      }
-      const email = emailQuery?.$eq || emailQuery;
-      return users.get(email) || null;
+      return [...users.values()].find((user) => matches(user, query)) || null;
     }
 
     static async deleteOne(query) {
-      const user = [...users.values()].find((candidate) =>
-        candidate._id === query._id &&
-        candidate.emailVerified !== true &&
-        candidate.emailVerificationTokenHash === query.emailVerificationTokenHash
-      );
+      const user = [...users.values()].find((candidate) => matches(candidate, query));
       if (!user) return { deletedCount: 0 };
       users.delete(user.email);
       return { deletedCount: 1 };
     }
 
     static async findOneAndUpdate(query, update) {
-      const user = [...users.values()].find((candidate) =>
-        candidate.emailVerificationTokenHash === query.emailVerificationTokenHash &&
-        candidate.emailVerified === query.emailVerified &&
-        candidate.emailVerificationExpires > query.emailVerificationExpires.$gt
-      );
+      const user = [...users.values()].find((candidate) => matches(candidate, query));
       if (!user) return null;
       Object.assign(user, update.$set);
       for (const field of Object.keys(update.$unset)) delete user[field];
@@ -112,6 +118,16 @@ test('email verification gates registration, login, and authenticated requests',
     body: JSON.stringify(body)
   });
 
+  const queryAuth = await post('/api/auth?email=query@example.com', {
+    password: 'query-password'
+  });
+  assert.equal(queryAuth.status, 400);
+  const querySignup = await post('/api/users?email=query@example.com', {
+    name: 'Query User',
+    password: 'query-password'
+  });
+  assert.equal(querySignup.status, 400);
+
   const registration = await post('/api/users', {
     name: 'Test User',
     email: 'test@example.com',
@@ -126,6 +142,7 @@ test('email verification gates registration, login, and authenticated requests',
   const user = users.get('test@example.com');
   const firstToken = sentEmails[0].token;
   assert.equal(user.emailVerified, false);
+  assert.equal(user.registrationPending, true);
   assert.notEqual(user.emailVerificationTokenHash, firstToken);
   assert.ok(user.emailVerificationExpires > new Date());
 
@@ -161,11 +178,23 @@ test('email verification gates registration, login, and authenticated requests',
 
   const invalidVerification = await post('/api/users/verify-email', { token: 'invalid' });
   assert.equal(invalidVerification.status, 400);
-  const staleVerification = await post('/api/users/verify-email', { token: firstToken });
+  const staleVerification = await post('/api/users/verify-email', {
+    token: firstToken,
+    password: 'correct horse battery'
+  });
   assert.equal(staleVerification.status, 400);
 
+  const wrongPasswordVerification = await post('/api/users/verify-email', {
+    token: sentEmails[1].token,
+    password: 'wrong-password'
+  });
+  assert.equal(wrongPasswordVerification.status, 400);
+  assert.equal(user.emailVerified, false);
+  assert.ok(user.emailVerificationTokenHash);
+
   const verification = await post('/api/users/verify-email', {
-    token: sentEmails[1].token
+    token: sentEmails[1].token,
+    password: 'correct horse battery'
   });
   assert.equal(verification.status, 200);
   const verifiedBody = await verification.json();
@@ -173,9 +202,11 @@ test('email verification gates registration, login, and authenticated requests',
   assert.equal(user.emailVerified, true);
   assert.equal(user.emailVerificationTokenHash, undefined);
   assert.equal(user.emailVerificationExpires, undefined);
+  assert.equal(user.registrationPending, undefined);
 
   const replayedVerification = await post('/api/users/verify-email', {
-    token: sentEmails[1].token
+    token: sentEmails[1].token,
+    password: 'correct horse battery'
   });
   assert.equal(replayedVerification.status, 400);
 
@@ -191,6 +222,15 @@ test('email verification gates registration, login, and authenticated requests',
     password: 'legacy-password-hash'
   });
   await legacyUser.save();
+  const legacyRegistration = await post('/api/users', {
+    name: 'Replacement User',
+    email: 'legacy@example.com',
+    password: 'replacement-password'
+  });
+  assert.equal(legacyRegistration.status, 400);
+  assert.equal(users.get('Legacy@Example.com'), legacyUser);
+  assert.equal(legacyUser.registrationPending, undefined);
+
   const legacyResend = await post('/api/users/resend-verification', {
     email: 'legacy@example.com'
   });
@@ -199,4 +239,34 @@ test('email verification gates registration, login, and authenticated requests',
   assert.equal(sentEmails[2].to, 'Legacy@Example.com');
   assert.equal(legacyUser.emailVerified, undefined);
   assert.ok(legacyUser.emailVerificationTokenHash);
+
+  const attackerRegistration = await post('/api/users', {
+    name: 'Attacker',
+    email: 'victim@example.com',
+    password: 'attacker-password'
+  });
+  assert.equal(attackerRegistration.status, 201);
+  const replacementRegistration = await post('/api/users', {
+    name: 'Victim',
+    email: 'victim@example.com',
+    password: 'victim-password'
+  });
+  assert.equal(replacementRegistration.status, 201);
+  assert.equal(sentEmails.length, 5);
+
+  const victim = users.get('victim@example.com');
+  const attackerPasswordAttempt = await post('/api/users/verify-email', {
+    token: sentEmails[4].token,
+    password: 'attacker-password'
+  });
+  assert.equal(attackerPasswordAttempt.status, 400);
+  assert.equal(victim.emailVerified, false);
+  assert.ok(victim.emailVerificationTokenHash);
+
+  const victimVerification = await post('/api/users/verify-email', {
+    token: sentEmails[4].token,
+    password: 'victim-password'
+  });
+  assert.equal(victimVerification.status, 200);
+  assert.equal(victim.emailVerified, true);
 });

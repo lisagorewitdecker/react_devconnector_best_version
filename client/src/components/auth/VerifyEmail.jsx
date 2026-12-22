@@ -7,28 +7,37 @@ import { verifyEmail } from '../../actions/auth';
 const VerifyEmail = ({ verifyEmail, isAuthenticated }) => {
   const navigate = useNavigate();
   const verificationStarted = useRef(false);
-  const [status, setStatus] = useState('Verifying your email address...');
+  const [token, setToken] = useState('');
+  const [password, setPassword] = useState('');
+  const [status, setStatus] = useState('Enter your account password to verify your email address.');
+  const [verifying, setVerifying] = useState(false);
 
   useEffect(() => {
     if (verificationStarted.current) return;
     verificationStarted.current = true;
 
-    const token = new URLSearchParams(window.location.search).get('token');
+    const verificationToken = new URLSearchParams(window.location.search).get('token');
     navigate('/verify-email', { replace: true });
 
-    if (!token) {
+    if (!verificationToken) {
       setStatus('This verification link is invalid or expired.');
       return;
     }
 
-    verifyEmail(token).then((verified) => {
-      setStatus(
-        verified
-          ? 'Email verified successfully. Redirecting to your dashboard...'
-          : 'This verification link is invalid or expired.'
-      );
-    });
-  }, [navigate, verifyEmail]);
+    setToken(verificationToken);
+  }, [navigate]);
+
+  const onSubmit = async (event) => {
+    event.preventDefault();
+    setVerifying(true);
+    const verified = await verifyEmail(token, password);
+    setVerifying(false);
+    setStatus(
+      verified
+        ? 'Email verified successfully. Redirecting to your dashboard...'
+        : 'Verification failed. Check your password and try again.'
+    );
+  };
 
   if (isAuthenticated) {
     return <Navigate to="/dashboard" replace />;
@@ -38,6 +47,28 @@ const VerifyEmail = ({ verifyEmail, isAuthenticated }) => {
     <section className="container">
       <h1 className="large text-primary">Verify Email</h1>
       <p>{status}</p>
+      {token && !isAuthenticated && (
+        <form className="form" onSubmit={onSubmit}>
+          <div className="form-group">
+            <label htmlFor="verification-password">Account password</label>
+            <input
+              id="verification-password"
+              type="password"
+              name="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              autoComplete="current-password"
+              required
+            />
+          </div>
+          <input
+            type="submit"
+            className="btn btn-primary"
+            value={verifying ? 'Verifying...' : 'Verify email'}
+            disabled={verifying}
+          />
+        </form>
+      )}
     </section>
   );
 };
