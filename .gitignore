@@ -145,3 +145,6 @@ vite.config.ts.timestamp-*
 
 # Legacy client build output
 client/build/
+
+# JetBrains IDE settings
+.idea/
