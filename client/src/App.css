@@ -317,13 +317,15 @@ button {
 /* Navbar */
 .navbar {
   align-items: center;
-  border-bottom: solid 1px var(--primary-color);
+  /* border-bottom: solid 1px var(--primary-color); */
   display: flex;
   justify-content: space-between;
   opacity: 0.9;
   padding: 0.7rem 2rem;
   position: fixed;
   top: 0;
+  min-width: 100%;
+  z-index: 1;
 }
 
 .navbar ul {
