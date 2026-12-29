@@ -186,7 +186,7 @@ router.post('/verify-email', async (req, res) => {
           registrationPending: 1
         }
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!verifiedUser) {
@@ -245,7 +245,7 @@ router.post('/resend-verification', async (req, res) => {
               }
             }
           },
-          { new: true }
+          { returnDocument: 'after' }
         );
 
         if (claimedUser) {

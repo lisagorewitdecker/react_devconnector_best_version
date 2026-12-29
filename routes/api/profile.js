@@ -171,7 +171,7 @@ router.post(
         website: normalizedWebsite,
         skills: Array.isArray(skills)
           ? skills
-          : skills.split(',').map((skill) => ` ${skill.trim()}`),
+          : skills.split(',').map((skill) => skill.trim()),
         social: socialFields
       };
 
@@ -179,7 +179,7 @@ router.post(
       const profile = await Profile.findOneAndUpdate(
         { user: req.user.id },
         { $set: profileFields },
-        { new: true, upsert: true, setDefaultsOnInsert: true }
+        { returnDocument: 'after', upsert: true, setDefaultsOnInsert: true }
       );
       return res.json(profile);
     } catch (err) {
