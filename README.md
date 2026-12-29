@@ -149,19 +149,36 @@ appear in the top-right corner.
 
 Requires Node.js 22.12 or newer.
 
-### Add a `default.json` file to the config folder
+### Set up MongoDB and environment variables
 
-```json
-{
-  "mongoURI": "<your_mongoDB_Atlas_uri_with_credentials>",
-  "githubToken": "<yoursecrectaccesstoken>"
-}
+For a local MongoDB on macOS with Homebrew:
+
+```bash
+brew tap mongodb/brew
+brew trust --formula mongodb/brew/mongodb-community
+brew trust --formula mongodb/brew/mongodb-database-tools
+brew install mongodb-community
+brew services start mongodb-community
 ```
 
-Set `JWT_SECRET` in your environment to a unique value generated with
-`openssl rand -base64 32`. The application will not start if it is missing or
-shorter than 32 characters. Keep local configuration files and credentials out
-of version control.
+Recent Homebrew versions refuse to install formulae from third-party taps until
+they are trusted; the `brew trust` commands allow only the MongoDB server and
+its required database tools from MongoDB's official tap. If
+`brew services list` shows an error for `mongodb-community`, make sure no other
+MongoDB process is already using port 27017.
+
+Copy the example environment file and generate a unique signing secret:
+
+```bash
+cp .env.example .env
+openssl rand -hex 32
+```
+
+Put the generated value in `JWT_SECRET` in `.env`. The example already points
+`MONGO_URI` at the local database and sets `PORT=5001` to avoid conflicts with
+other services that may use port 5000. The application requires a `JWT_SECRET`
+of at least 32 characters. `.env` is ignored by Git; do not commit it or share
+its values. `GITHUB_TOKEN` is optional and enables authenticated GitHub data.
 
 Email verification requires `APP_URL` set to the public frontend URL and SMTP
 settings: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and
@@ -201,18 +218,38 @@ npm install
 ### Run both Express & React from root
 
 ```bash
+set -a
+source .env
+set +a
 npm run dev
 ```
 
-The API proxy defaults to `http://localhost:5000`. Set `PORT` to change the
-Express port and have the proxy follow it, or set `API_PROXY_TARGET` to specify
-the proxy URL independently:
+Open `http://localhost:5173`. Keep this terminal open while using the app; press
+Ctrl+C to stop the development servers. The Vite API proxy follows `PORT` (5000
+by default). Set `API_PROXY_TARGET` in `.env` to use an API at a different URL,
+or override it for one run:
 
 ```bash
-PORT=5001 npm run dev
-# Or, when the API is running at a different URL:
-API_PROXY_TARGET=http://localhost:5001 npm run dev
+API_PROXY_TARGET=https://api.example.com npm run dev
 ```
+
+### Keep the development app running after closing the terminal
+
+PM2 can keep the development servers running in the background. Install it once,
+then source `.env` and start the process from the project root:
+
+```bash
+npm install --global pm2
+set -a
+source .env
+set +a
+pm2 start npm --name devconnector -- run dev
+pm2 save
+```
+
+Use `pm2 logs devconnector` to view output and `pm2 stop devconnector` to stop
+the app. PM2 keeps it running after the terminal closes; configure PM2 startup
+separately if you also want it to restart automatically after a reboot.
 
 ### Build for production
 
