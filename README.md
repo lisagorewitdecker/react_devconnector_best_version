@@ -155,9 +155,17 @@ For a local MongoDB on macOS with Homebrew:
 
 ```bash
 brew tap mongodb/brew
+brew trust --formula mongodb/brew/mongodb-community
+brew trust --formula mongodb/brew/mongodb-database-tools
 brew install mongodb-community
 brew services start mongodb-community
 ```
+
+Recent Homebrew versions refuse to install formulae from third-party taps until
+they are trusted; the `brew trust` commands allow only the MongoDB server and
+its required database tools from MongoDB's official tap. If
+`brew services list` shows an error for `mongodb-community`, make sure no other
+MongoDB process is already using port 27017.
 
 Copy the example environment file and generate a unique signing secret:
 
