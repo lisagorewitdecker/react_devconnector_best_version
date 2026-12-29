@@ -204,6 +204,16 @@ npm install
 npm run dev
 ```
 
+The API proxy defaults to `http://localhost:5000`. Set `PORT` to change the
+Express port and have the proxy follow it, or set `API_PROXY_TARGET` to specify
+the proxy URL independently:
+
+```bash
+PORT=5001 npm run dev
+# Or, when the API is running at a different URL:
+API_PROXY_TARGET=http://localhost:5001 npm run dev
+```
+
 ### Build for production
 
 ```bash
