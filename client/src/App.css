@@ -316,7 +316,7 @@ button {
 
 /* Navbar */
 .navbar {
-  /* align-items: center; */
+  align-items: center;
   /* border-bottom: solid 1px var(--primary-color); */
   display: flex;
   justify-content: space-between;
