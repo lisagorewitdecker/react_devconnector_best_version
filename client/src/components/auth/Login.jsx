@@ -40,6 +40,7 @@ const Login = ({ login, resendVerification, isAuthenticated }) => {
             name="email"
             value={email}
             onChange={onChange}
+            autoComplete="username"
           />
         </div>
         <div className="form-group">
@@ -49,6 +50,7 @@ const Login = ({ login, resendVerification, isAuthenticated }) => {
             name="password"
             value={password}
             onChange={onChange}
+            autoComplete="current-password"
             minLength="6"
           />
         </div>
